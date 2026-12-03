@@ -54,3 +54,7 @@ python scripts/train_qwen35_v4.py --preflight
 python evals/run_eval.py --model qwen3.5-4b-agentic-v4 --tag v4
 python evals/agentic_loop.py --model qwen3.5-4b-agentic-v4 --repeats 2
 ```
+
+## Contributors
+- [@ItzTan2344](https://github.com/ItzTan2344)
+- [@thachnood976-hash](https://github.com/thachnood976-hash)

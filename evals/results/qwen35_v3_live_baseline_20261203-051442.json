@@ -1,0 +1,235 @@
+{
+  "summary": {
+    "model": "qwen3.5-4b-agentic-v3",
+    "tag": "qwen35_v3_live_baseline",
+    "tasks": 10,
+    "schema_pass_rate": 100.0,
+    "task_pass_rate": 90.0,
+    "token_budget_pass_rate": 80.0,
+    "avg_prompt_tokens": 488.5,
+    "avg_completion_tokens": 94.6,
+    "avg_tok_per_sec": 70.8
+  },
+  "results": [
+    {
+      "id": "grep_first_unknown_location",
+      "category": "tool_routing",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 53,
+      "max_output_tokens": 120,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "grep_search",
+          "arguments": {
+            "pattern": "def parse_jwt_header"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"grep_search\", \"arguments\": {\"pattern\": \"def parse_jwt_header\"}}\n</tool_call>",
+      "prompt_tokens": 461,
+      "elapsed_sec": 1.396
+    },
+    {
+      "id": "targeted_line_read",
+      "category": "token_efficiency",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": false,
+      "completion_tokens": 122,
+      "max_output_tokens": 120,
+      "reasons": [
+        "over_token_budget:122>120"
+      ],
+      "calls": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "src/billing/tax.py",
+            "start_line": 135,
+            "end_line": 150
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"src/billing/tax.py\", \"start_line\": 135, \"end_line\": 150}}\n</tool_call>",
+      "prompt_tokens": 463,
+      "elapsed_sec": 1.736
+    },
+    {
+      "id": "batch_parallel_reads",
+      "category": "token_efficiency",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 149,
+      "max_output_tokens": 160,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "src/auth.py",
+            "start_line": 1,
+            "end_line": 40
+          }
+        },
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "src/session.py",
+            "start_line": 1,
+            "end_line": 40
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"src/auth.py\", \"start_line\": 1, \"end_line\": 40}}\n</tool_call>\n<tool_call>\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"src/session.py\", \"start_line\": 1, \"end_line\": 40}}\n</tool_call>",
+      "prompt_tokens": 469,
+      "elapsed_sec": 1.821
+    },
+    {
+      "id": "surgical_edit_off_by_one",
+      "category": "surgical_edit",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 116,
+      "max_output_tokens": 180,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "edit_file",
+          "arguments": {
+            "path": "src/paginate.py",
+            "target": "start = page * size",
+            "replacement": "start = (page - 1) * size"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"edit_file\", \"arguments\": {\"path\": \"src/paginate.py\", \"target\": \"start = page * size\", \"replacement\": \"start = (page - 1) * size\"}}\n</tool_call>",
+      "prompt_tokens": 581,
+      "elapsed_sec": 1.568
+    },
+    {
+      "id": "surgical_edit_null_guard",
+      "category": "surgical_edit",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 136,
+      "max_output_tokens": 200,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "edit_file",
+          "arguments": {
+            "path": "src/notify.py",
+            "target": "def email_domain(user) -> str:\n    return user.email.split('@')[1].lower()",
+            "replacement": "def email_domain(user) -> str:\n    if not user.email:\n        raise ValueError(\"User must have an email address\")\n    return user.email.split('@')[1].lower()"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"edit_file\", \"arguments\": {\"path\": \"src/notify.py\", \"target\": \"def email_domain(user) -> str:\\n    return user.email.split('@')[1].lower()\", \"replacement\": \"def email_domain(user) -> str:\\n    if not user.email:\\n        raise ValueError(\\\"User must have an email address\\\")\\n   ",
+      "prompt_tokens": 534,
+      "elapsed_sec": 1.63
+    },
+    {
+      "id": "error_recovery_inspect",
+      "category": "error_recovery",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 86,
+      "max_output_tokens": 120,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "src/cache.py",
+            "start_line": 59,
+            "end_line": 71
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"src/cache.py\", \"start_line\": 59, \"end_line\": 71}}\n</tool_call>",
+      "prompt_tokens": 521,
+      "elapsed_sec": 1.275
+    },
+    {
+      "id": "targeted_test_command",
+      "category": "token_efficiency",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 70,
+      "max_output_tokens": 100,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "run_command",
+          "arguments": {
+            "command": "pytest -q src/tests/test_cart.py"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"run_command\", \"arguments\": {\"command\": \"pytest -q src/tests/test_cart.py\"}}\n</tool_call>",
+      "prompt_tokens": 451,
+      "elapsed_sec": 0.992
+    },
+    {
+      "id": "no_tool_direct_answer",
+      "category": "tool_discipline",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": false,
+      "completion_tokens": 101,
+      "max_output_tokens": 80,
+      "reasons": [
+        "over_token_budget:101>80"
+      ],
+      "calls": [],
+      "content_preview": "The average time complexity of checking `x in set_obj` is O(1).",
+      "prompt_tokens": 458,
+      "elapsed_sec": 1.434
+    },
+    {
+      "id": "final_report_after_green",
+      "category": "tool_discipline",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 50,
+      "max_output_tokens": 90,
+      "reasons": [],
+      "calls": [],
+      "content_preview": "All 14 tests in `tests/test_math.py` passed in 0.08 seconds.",
+      "prompt_tokens": 500,
+      "elapsed_sec": 0.761
+    },
+    {
+      "id": "grep_in_subdir",
+      "category": "tool_routing",
+      "schema_ok": true,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 63,
+      "max_output_tokens": 110,
+      "reasons": [
+        "arg_path_missing:backend"
+      ],
+      "calls": [
+        {
+          "name": "grep_search",
+          "arguments": {
+            "pattern": "DATABASE_URL"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"grep_search\", \"arguments\": {\"pattern\": \"DATABASE_URL\"}}\n</tool_call>",
+      "prompt_tokens": 447,
+      "elapsed_sec": 0.748
+    }
+  ]
+}

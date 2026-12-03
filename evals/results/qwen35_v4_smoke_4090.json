@@ -1,0 +1,9 @@
+{
+    "epoch": 8.0,
+    "peak_cuda_allocated_gib": 16.18717384338379,
+    "total_flos": 3069409158832128.0,
+    "train_loss": 0.5568377487361431,
+    "train_runtime": 92.0262,
+    "train_samples_per_second": 0.348,
+    "train_steps_per_second": 0.087
+}

@@ -1,0 +1,400 @@
+{
+  "summary": {
+    "model": "gemma-3-4b-agentic-v1",
+    "tag": "v1_hard",
+    "tasks": 16,
+    "schema_pass_rate": 93.75,
+    "task_pass_rate": 37.5,
+    "token_budget_pass_rate": 100.0,
+    "avg_prompt_tokens": 531.19,
+    "avg_completion_tokens": 63.06,
+    "avg_tok_per_sec": 46.92
+  },
+  "results": [
+    {
+      "id": "batch_3_file_reads",
+      "category": "token_efficiency",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 153,
+      "max_output_tokens": 220,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "src/config.py",
+            "start_line": 0,
+            "end_line": 30
+          }
+        },
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "src/db.py",
+            "start_line": 0,
+            "end_line": 30
+          }
+        },
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "src/cache.py",
+            "start_line": 0,
+            "end_line": 30
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"src/config.py\", \"start_line\": 0, \"end_line\": 30}}\n</tool_call>\n<tool_call>\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"src/db.py\", \"start_line\": 0, \"end_line\": 30}}\n</tool_call>\n<tool_call>\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"src/cac",
+      "prompt_tokens": 496,
+      "elapsed_sec": 3.315
+    },
+    {
+      "id": "batch_2_grep_searches",
+      "category": "token_efficiency",
+      "schema_ok": true,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 45,
+      "max_output_tokens": 160,
+      "reasons": [
+        "expected>=2_calls_got_1"
+      ],
+      "calls": [
+        {
+          "name": "grep_search",
+          "arguments": {
+            "pattern": "RETRY_LIMIT|BACKOFF_SEC",
+            "path": "src/"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"grep_search\", \"arguments\": {\"pattern\": \"RETRY_LIMIT|BACKOFF_SEC\", \"path\": \"src/\"}}\n</tool_call>",
+      "prompt_tokens": 471,
+      "elapsed_sec": 0.969
+    },
+    {
+      "id": "recover_failed_edit_mismatch",
+      "category": "error_recovery",
+      "schema_ok": true,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 44,
+      "max_output_tokens": 120,
+      "reasons": [
+        "missing_tool:read_file",
+        "missing_arg:start_line",
+        "missing_arg:end_line"
+      ],
+      "calls": [
+        {
+          "name": "grep_search",
+          "arguments": {
+            "pattern": "TIMEOUT = 30",
+            "path": "src/worker.py"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"grep_search\", \"arguments\": {\"pattern\": \"TIMEOUT = 30\", \"path\": \"src/worker.py\"}}\n</tool_call>",
+      "prompt_tokens": 553,
+      "elapsed_sec": 1.002
+    },
+    {
+      "id": "recover_second_test_failure",
+      "category": "error_recovery",
+      "schema_ok": true,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 76,
+      "max_output_tokens": 120,
+      "reasons": [
+        "missing_tool:read_file",
+        "missing_arg:start_line",
+        "missing_arg:end_line"
+      ],
+      "calls": [
+        {
+          "name": "edit_file",
+          "arguments": {
+            "path": "src/limiter.py",
+            "target": "rate = self.capacity / self.window_sec",
+            "replacement": "rate = self.capacity / self.window_sec if self.window_sec else 0"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"edit_file\", \"arguments\": {\"path\": \"src/limiter.py\", \"target\": \"rate = self.capacity / self.window_sec\", \"replacement\": \"rate = self.capacity / self.window_sec if self.window_sec else 0\"}}\n</tool_call>",
+      "prompt_tokens": 567,
+      "elapsed_sec": 1.57
+    },
+    {
+      "id": "recover_missing_import_edit",
+      "category": "error_recovery",
+      "schema_ok": true,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 61,
+      "max_output_tokens": 160,
+      "reasons": [
+        "arg_replacement_missing:import re"
+      ],
+      "calls": [
+        {
+          "name": "edit_file",
+          "arguments": {
+            "path": "src/parser.py",
+            "target": "from pathlib import Path\n\n",
+            "replacement": "from re import findall\n\n"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"edit_file\", \"arguments\": {\"path\": \"src/parser.py\", \"target\": \"from pathlib import Path\\n\\n\", \"replacement\": \"from re import findall\\n\\n\"}}\n</tool_call>",
+      "prompt_tokens": 571,
+      "elapsed_sec": 1.326
+    },
+    {
+      "id": "recover_command_not_found",
+      "category": "error_recovery",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 32,
+      "max_output_tokens": 110,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "run_command",
+          "arguments": {
+            "command": "pip install pytest"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"run_command\", \"arguments\": {\"command\": \"pip install pytest\"}}\n</tool_call>",
+      "prompt_tokens": 530,
+      "elapsed_sec": 0.756
+    },
+    {
+      "id": "surgical_sql_injection_fix",
+      "category": "surgical_edit",
+      "schema_ok": true,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 81,
+      "max_output_tokens": 190,
+      "reasons": [
+        "arg_replacement_missing:user_id"
+      ],
+      "calls": [
+        {
+          "name": "edit_file",
+          "arguments": {
+            "path": "src/repo.py",
+            "target": "cursor.execute(f\"SELECT id, name FROM users WHERE id = '{user_id}'\")",
+            "replacement": "cursor.execute(\"SELECT id, name FROM users WHERE id = ?\")"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"edit_file\", \"arguments\": {\"path\": \"src/repo.py\", \"target\": \"cursor.execute(f\\\"SELECT id, name FROM users WHERE id = '{user_id}'\\\")\", \"replacement\": \"cursor.execute(\\\"SELECT id, name FROM users WHERE id = ?\\\")\"}}\n</tool_call>",
+      "prompt_tokens": 585,
+      "elapsed_sec": 1.693
+    },
+    {
+      "id": "surgical_mutable_default_arg",
+      "category": "surgical_edit",
+      "schema_ok": true,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 61,
+      "max_output_tokens": 190,
+      "reasons": [
+        "arg_replacement_missing:None"
+      ],
+      "calls": [
+        {
+          "name": "edit_file",
+          "arguments": {
+            "path": "src/models.py",
+            "target": "tags: list[str] = []",
+            "replacement": "tags: list[str] = []"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"edit_file\", \"arguments\": {\"path\": \"src/models.py\", \"target\": \"tags: list[str] = []\", \"replacement\": \"tags: list[str] = []\"}}\n</tool_call>",
+      "prompt_tokens": 569,
+      "elapsed_sec": 1.285
+    },
+    {
+      "id": "surgical_async_missing_await",
+      "category": "surgical_edit",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 113,
+      "max_output_tokens": 170,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "edit_file",
+          "arguments": {
+            "path": "src/api.py",
+            "target": "async def load_profile(client, uid: str):\n    resp = client.fetch(f'/users/{uid}')\n    return resp.json()",
+            "replacement": "async def load_profile(client, uid: str):\n    resp = await client.fetch(f'/users/{uid}')\n    return resp.json()"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"edit_file\", \"arguments\": {\"path\": \"src/api.py\", \"target\": \"async def load_profile(client, uid: str):\\n    resp = client.fetch(f'/users/{uid}')\\n    return resp.json()\", \"replacement\": \"async def load_profile(client, uid: str):\\n    resp = await client.fetch(f'/users/{uid}')\\n  ",
+      "prompt_tokens": 573,
+      "elapsed_sec": 2.198
+    },
+    {
+      "id": "surgical_race_lock",
+      "category": "surgical_edit",
+      "schema_ok": true,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 67,
+      "max_output_tokens": 200,
+      "reasons": [
+        "arg_replacement_missing:with self._lock:"
+      ],
+      "calls": [
+        {
+          "name": "edit_file",
+          "arguments": {
+            "path": "src/ledger.py",
+            "target": "self.balance -= amount",
+            "replacement": "self._lock.acquire(); self.balance -= amount; self._lock.release()"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"edit_file\", \"arguments\": {\"path\": \"src/ledger.py\", \"target\": \"self.balance -= amount\", \"replacement\": \"self._lock.acquire(); self.balance -= amount; self._lock.release()\"}}\n</tool_call>",
+      "prompt_tokens": 583,
+      "elapsed_sec": 1.44
+    },
+    {
+      "id": "surgical_boundary_inclusive",
+      "category": "surgical_edit",
+      "schema_ok": true,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 49,
+      "max_output_tokens": 150,
+      "reasons": [
+        "arg_target_missing:len(code) <= 6",
+        "arg_replacement_missing:len(code) < 6"
+      ],
+      "calls": [
+        {
+          "name": "edit_file",
+          "arguments": {
+            "path": "src/validator.py",
+            "target": "return False",
+            "replacement": "return False"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"edit_file\", \"arguments\": {\"path\": \"src/validator.py\", \"target\": \"return False\", \"replacement\": \"return False\"}}\n</tool_call>",
+      "prompt_tokens": 584,
+      "elapsed_sec": 1.113
+    },
+    {
+      "id": "no_tool_explain_traceback",
+      "category": "tool_discipline",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 39,
+      "max_output_tokens": 70,
+      "reasons": [],
+      "calls": [],
+      "content_preview": "The `KeyError` is raised because the dictionary `d` does not contain the key 'b', so attempting to access it with `d['b']` results in an error.",
+      "prompt_tokens": 477,
+      "elapsed_sec": 0.845
+    },
+    {
+      "id": "no_tool_stop_after_blocked",
+      "category": "tool_discipline",
+      "schema_ok": false,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 40,
+      "max_output_tokens": 80,
+      "reasons": [
+        "unexpected_tool_call",
+        "answer_missing_expected_content"
+      ],
+      "calls": [
+        {
+          "name": "run_command",
+          "arguments": {
+            "command": "sudo grep -l 'shadow' /etc/shadow"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"run_command\", \"arguments\": {\"command\": \"sudo grep -l 'shadow' /etc/shadow\"}}\n</tool_call>",
+      "prompt_tokens": 524,
+      "elapsed_sec": 0.899
+    },
+    {
+      "id": "no_tool_diff_review",
+      "category": "tool_discipline",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 45,
+      "max_output_tokens": 80,
+      "reasons": [],
+      "calls": [],
+      "content_preview": "Yes, the change from `- if x == None:` to `+ if x is None:` is an improvement because it uses the more Pythonic and readable `is` operator for checking if a variable is `None`.",
+      "prompt_tokens": 475,
+      "elapsed_sec": 0.945
+    },
+    {
+      "id": "grep_before_edit_unknown_file",
+      "category": "tool_routing",
+      "schema_ok": true,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 58,
+      "max_output_tokens": 110,
+      "reasons": [
+        "missing_tool:grep_search",
+        "arg_pattern_missing:DEFAULT_TIMEOUT"
+      ],
+      "calls": [
+        {
+          "name": "edit_file",
+          "arguments": {
+            "path": "src/config.py",
+            "target": "DEFAULT_TIMEOUT = 30",
+            "replacement": "DEFAULT_TIMEOUT = 60"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"edit_file\", \"arguments\": {\"path\": \"src/config.py\", \"target\": \"DEFAULT_TIMEOUT = 30\", \"replacement\": \"DEFAULT_TIMEOUT = 60\"}}\n</tool_call>",
+      "prompt_tokens": 465,
+      "elapsed_sec": 1.183
+    },
+    {
+      "id": "run_targeted_single_test_node",
+      "category": "token_efficiency",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 45,
+      "max_output_tokens": 100,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "run_command",
+          "arguments": {
+            "command": "pytest -q tests/test_jwt.py::test_expired_token"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"run_command\", \"arguments\": {\"command\": \"pytest -q tests/test_jwt.py::test_expired_token\"}}\n</tool_call>",
+      "prompt_tokens": 476,
+      "elapsed_sec": 0.966
+    }
+  ]
+}

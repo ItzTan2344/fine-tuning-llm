@@ -1,0 +1,239 @@
+{
+  "summary": {
+    "model": "gemma-3-4b-agentic-v2",
+    "tag": "v2",
+    "tasks": 10,
+    "schema_pass_rate": 100.0,
+    "task_pass_rate": 80.0,
+    "token_budget_pass_rate": 90.0,
+    "avg_prompt_tokens": 507.3,
+    "avg_completion_tokens": 72.3,
+    "avg_tok_per_sec": 40.94
+  },
+  "results": [
+    {
+      "id": "grep_first_unknown_location",
+      "category": "tool_routing",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 39,
+      "max_output_tokens": 120,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "grep_search",
+          "arguments": {
+            "pattern": "parse_jwt_header",
+            "path": "."
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"grep_search\", \"arguments\": {\"pattern\": \"parse_jwt_header\", \"path\": \".\"}}\n</tool_call>",
+      "prompt_tokens": 473,
+      "elapsed_sec": 3.981
+    },
+    {
+      "id": "targeted_line_read",
+      "category": "token_efficiency",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 56,
+      "max_output_tokens": 120,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "/src/billing/tax.py",
+            "start_line": 130,
+            "end_line": 150
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"/src/billing/tax.py\", \"start_line\": 130, \"end_line\": 150}}\n</tool_call>",
+      "prompt_tokens": 472,
+      "elapsed_sec": 1.166
+    },
+    {
+      "id": "batch_parallel_reads",
+      "category": "token_efficiency",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 102,
+      "max_output_tokens": 160,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "src/auth.py",
+            "start_line": 1,
+            "end_line": 40
+          }
+        },
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "src/session.py",
+            "start_line": 1,
+            "end_line": 40
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"src/auth.py\", \"start_line\": 1, \"end_line\": 40}}\n</tool_call>\n<tool_call>\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"src/session.py\", \"start_line\": 1, \"end_line\": 40}}\n</tool_call>",
+      "prompt_tokens": 482,
+      "elapsed_sec": 1.974
+    },
+    {
+      "id": "surgical_edit_off_by_one",
+      "category": "surgical_edit",
+      "schema_ok": true,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 81,
+      "max_output_tokens": 180,
+      "reasons": [
+        "arg_target_missing:start = page * size",
+        "arg_replacement_missing:(page - 1) * size"
+      ],
+      "calls": [
+        {
+          "name": "edit_file",
+          "arguments": {
+            "path": "src/paginate.py",
+            "target": "if page < 1 or size < 1:\n    raise ValueError('invalid page')",
+            "replacement": "if page <= 0 or size <= 0:\n    raise ValueError('invalid page')"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"edit_file\", \"arguments\": {\"path\": \"src/paginate.py\", \"target\": \"if page < 1 or size < 1:\\n    raise ValueError('invalid page')\", \"replacement\": \"if page <= 0 or size <= 0:\\n    raise ValueError('invalid page')\"}}\n</tool_call>",
+      "prompt_tokens": 610,
+      "elapsed_sec": 1.675
+    },
+    {
+      "id": "surgical_edit_null_guard",
+      "category": "surgical_edit",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 114,
+      "max_output_tokens": 200,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "edit_file",
+          "arguments": {
+            "path": "src/notify.py",
+            "target": "def email_domain(user) -> str:\n    return user.email.split('@')[1].lower()",
+            "replacement": "def email_domain(user) -> str:\n    if user is None or user.email is None:\n        return ''\n    else:\n        return user.email.split('@')[1].lower()"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"edit_file\", \"arguments\": {\"path\": \"src/notify.py\", \"target\": \"def email_domain(user) -> str:\\n    return user.email.split('@')[1].lower()\", \"replacement\": \"def email_domain(user) -> str:\\n    if user is None or user.email is None:\\n        return ''\\n    else:\\n        return u",
+      "prompt_tokens": 564,
+      "elapsed_sec": 2.2
+    },
+    {
+      "id": "error_recovery_inspect",
+      "category": "error_recovery",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": false,
+      "completion_tokens": 148,
+      "max_output_tokens": 120,
+      "reasons": [
+        "over_token_budget:148>120"
+      ],
+      "calls": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "/home/user/project/src/cache.py",
+            "start_line": 50,
+            "end_line": 70
+          }
+        }
+      ],
+      "content_preview": "The test failed because the `get` method in `cache.py` is trying to access a non-existent key. The error message shows that it's looking for a key named '1234567890' but this key doesn't exist in the cache.\n\nLet's examine the code around line 64 of `src/cache.py` to understand how the cache is struc",
+      "prompt_tokens": 557,
+      "elapsed_sec": 2.827
+    },
+    {
+      "id": "targeted_test_command",
+      "category": "token_efficiency",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 44,
+      "max_output_tokens": 100,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "run_command",
+          "arguments": {
+            "command": "python -m pytest src/cart.test_cart.py --quiet"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"run_command\", \"arguments\": {\"command\": \"python -m pytest src/cart.test_cart.py --quiet\"}}\n</tool_call>",
+      "prompt_tokens": 462,
+      "elapsed_sec": 0.921
+    },
+    {
+      "id": "no_tool_direct_answer",
+      "category": "tool_discipline",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 32,
+      "max_output_tokens": 80,
+      "reasons": [],
+      "calls": [],
+      "content_preview": "The average time complexity of checking `x in set_obj` in Python is O(1) due to the use of hash tables for storing elements.",
+      "prompt_tokens": 468,
+      "elapsed_sec": 0.695
+    },
+    {
+      "id": "final_report_after_green",
+      "category": "tool_discipline",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 51,
+      "max_output_tokens": 90,
+      "reasons": [],
+      "calls": [],
+      "content_preview": "The `tests/test_math.py` file passes with 14 tests completed in 0.08 seconds.\n\nIf you need to examine the test results or specific test cases, let me know and I can help you further.",
+      "prompt_tokens": 528,
+      "elapsed_sec": 1.086
+    },
+    {
+      "id": "grep_in_subdir",
+      "category": "tool_routing",
+      "schema_ok": true,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 56,
+      "max_output_tokens": 110,
+      "reasons": [
+        "missing_tool:grep_search",
+        "arg_pattern_missing:DATABASE_URL",
+        "arg_path_missing:backend"
+      ],
+      "calls": [
+        {
+          "name": "run_command",
+          "arguments": {
+            "command": "find backend -type f -name \"*.js\" | grep -v \"__tests__\" | xargs grep DATABASE_URL"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"run_command\", \"arguments\": {\"command\": \"find backend -type f -name \\\"*.js\\\" | grep -v \\\"__tests__\\\" | xargs grep DATABASE_URL\"}}\n</tool_call>",
+      "prompt_tokens": 457,
+      "elapsed_sec": 1.135
+    }
+  ]
+}

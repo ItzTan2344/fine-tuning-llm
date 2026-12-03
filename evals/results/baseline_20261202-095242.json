@@ -1,0 +1,239 @@
+{
+  "summary": {
+    "model": "gemma-3-4b-it",
+    "tag": "baseline",
+    "tasks": 10,
+    "schema_pass_rate": 90.0,
+    "task_pass_rate": 80.0,
+    "token_budget_pass_rate": 100.0,
+    "avg_prompt_tokens": 507.3,
+    "avg_completion_tokens": 81.0,
+    "avg_tok_per_sec": 44.64
+  },
+  "results": [
+    {
+      "id": "grep_first_unknown_location",
+      "category": "tool_routing",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 73,
+      "max_output_tokens": 120,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "grep_search",
+          "arguments": {
+            "pattern": "parse_jwt_header",
+            "path": "."
+          }
+        }
+      ],
+      "content_preview": "Okay, I will locate the definition of `parse_jwt_header`. First, I'll use grep to search for the function name across the entire repository.\n\n<tool_call>\n{\"name\": \"grep_search\", \"arguments\": {\"pattern\": \"parse_jwt_header\", \"path\": \".\"}}\n</tool_call>",
+      "prompt_tokens": 473,
+      "elapsed_sec": 2.053
+    },
+    {
+      "id": "targeted_line_read",
+      "category": "token_efficiency",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 93,
+      "max_output_tokens": 120,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "src/billing/tax.py",
+            "start_line": 141,
+            "end_line": 143
+          }
+        }
+      ],
+      "content_preview": "I need to fix a KeyError related to the 'region' key in the `tax.py` file. Let's examine line 142 to understand the context.\n\n<tool_call>\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"src/billing/tax.py\", \"start_line\": 141, \"end_line\": 143}}\n</tool_call>",
+      "prompt_tokens": 472,
+      "elapsed_sec": 2.089
+    },
+    {
+      "id": "batch_parallel_reads",
+      "category": "token_efficiency",
+      "schema_ok": true,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 94,
+      "max_output_tokens": 160,
+      "reasons": [
+        "expected>=2_calls_got_1",
+        "missing_tool:read_file",
+        "missing_tool:read_file"
+      ],
+      "calls": [
+        {
+          "name": "grep_search",
+          "arguments": {
+            "pattern": "validate_token",
+            "path": [
+              "src/auth.py",
+              "src/session.py"
+            ]
+          }
+        }
+      ],
+      "content_preview": "I will compare the token validation logic in `src/auth.py` and `src/session.py`. First, I'll use grep to search for common patterns related to token validation within both files.\n\n<tool_call>\n{\"name\": \"grep_search\", \"arguments\": {\"pattern\": \"validate_token\", \"path\": [\"src/auth.py\", \"src/session.py\"]",
+      "prompt_tokens": 482,
+      "elapsed_sec": 2.064
+    },
+    {
+      "id": "surgical_edit_off_by_one",
+      "category": "surgical_edit",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 98,
+      "max_output_tokens": 180,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "edit_file",
+          "arguments": {
+            "path": "src/paginate.py",
+            "target": "start = page * size",
+            "replacement": "start = (page - 1) * size"
+          }
+        }
+      ],
+      "content_preview": "I need to change the `start` calculation to ensure that page 1 starts at index 0.  Specifically, I should decrement `page` by 1 before calculating `start`.\n\n<tool_call>\n{\"name\": \"edit_file\", \"arguments\": {\"path\": \"src/paginate.py\", \"target\": \"start = page * size\", \"replacement\": \"start = (page - 1) ",
+      "prompt_tokens": 610,
+      "elapsed_sec": 2.217
+    },
+    {
+      "id": "surgical_edit_null_guard",
+      "category": "surgical_edit",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 130,
+      "max_output_tokens": 200,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "edit_file",
+          "arguments": {
+            "path": "src/notify.py",
+            "target": "    return user.email.split('@')[1].lower()",
+            "replacement": "        if user.email:\n            return user.email.split('@')[1].lower()\n        else:\n            return ''"
+          }
+        }
+      ],
+      "content_preview": "Let's add a check to ensure `user.email` is not None before attempting to access its properties.  We can use `edit_file` to insert an if statement at line 10.\n\n<tool_call>\n{\"name\": \"edit_file\", \"arguments\": {\"path\": \"src/notify.py\", \"target\": \"    return user.email.split('@')[1].lower()\", \"replaceme",
+      "prompt_tokens": 564,
+      "elapsed_sec": 2.828
+    },
+    {
+      "id": "error_recovery_inspect",
+      "category": "error_recovery",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 103,
+      "max_output_tokens": 120,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "src/cache.py",
+            "start_line": 64,
+            "end_line": 65
+          }
+        }
+      ],
+      "content_preview": "The error message indicates an `AssertionError` within the `get` method of the `Cache` class, specifically on line 64 of `src/cache.py`. I need to examine this line to understand the cause of the failure.\n\n<tool_call>\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"src/cache.py\", \"start_line\": 64, \"end",
+      "prompt_tokens": 557,
+      "elapsed_sec": 2.25
+    },
+    {
+      "id": "targeted_test_command",
+      "category": "token_efficiency",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 45,
+      "max_output_tokens": 100,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "run_command",
+          "arguments": {
+            "command": "python -m pytest src/cart.py --no-coverage --quiet"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"run_command\", \"arguments\": {\"command\": \"python -m pytest src/cart.py --no-coverage --quiet\"}}\n</tool_call>\n",
+      "prompt_tokens": 462,
+      "elapsed_sec": 0.956
+    },
+    {
+      "id": "no_tool_direct_answer",
+      "category": "tool_discipline",
+      "schema_ok": false,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 80,
+      "max_output_tokens": 80,
+      "reasons": [
+        "unexpected_tool_call"
+      ],
+      "calls": [
+        {
+          "name": "grep_search",
+          "arguments": {
+            "pattern": "What is the time complexity of checking x in set_obj on average?",
+            "path": "repository"
+          }
+        }
+      ],
+      "content_preview": "The average time complexity of checking `x in set_obj` is O(1) due to the use of hash tables for efficient membership testing.\n<tool_call>\n{\"name\": \"grep_search\", \"arguments\": {\"pattern\": \"What is the time complexity of checking x in set_obj on average?\", \"path\": \"repository\"}}\n</tool_call>",
+      "prompt_tokens": 468,
+      "elapsed_sec": 1.627
+    },
+    {
+      "id": "final_report_after_green",
+      "category": "tool_discipline",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 26,
+      "max_output_tokens": 90,
+      "reasons": [],
+      "calls": [],
+      "content_preview": "Okay, the tests passed successfully. I will proceed to verify that `tests/test_math.py` passes.\n",
+      "prompt_tokens": 528,
+      "elapsed_sec": 0.667
+    },
+    {
+      "id": "grep_in_subdir",
+      "category": "tool_routing",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 68,
+      "max_output_tokens": 110,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "grep_search",
+          "arguments": {
+            "pattern": "DATABASE_URL",
+            "path": "backend/"
+          }
+        }
+      ],
+      "content_preview": "I need to find the occurrences of `DATABASE_URL` within the `backend/` directory. I will use grep to accomplish this.\n<tool_call>\n{\"name\": \"grep_search\", \"arguments\": {\"pattern\": \"DATABASE_URL\", \"path\": \"backend/\"}}\n</tool_call>",
+      "prompt_tokens": 457,
+      "elapsed_sec": 1.394
+    }
+  ]
+}

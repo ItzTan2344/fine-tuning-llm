@@ -1,0 +1,16 @@
+[project]
+name = "local-model-experimenting"
+version = "0.1.0"
+description = "Fine-tuning and evaluating Gemma 3 4B for token-efficient local agentic coding."
+requires-python = ">=3.10"
+dependencies = [
+    "datasets>=3.0.0",
+    "huggingface-hub>=0.28.0",
+]
+
+[dependency-groups]
+# Trainer CPU checks (tests + --preflight). GPU training deps (unsloth, CUDA torch) are installed on the GPU host.
+dev = [
+    "transformers>=5.0.0",
+    "jinja2>=3.1",
+]

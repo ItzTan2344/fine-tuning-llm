@@ -1,0 +1,218 @@
+"""Prepare and smoke-test Qwen3.5 v4 turn supervision."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+from time import perf_counter
+from collections import Counter
+from pathlib import Path
+
+BASE = "Qwen/Qwen3.5-4B"
+REVISION = "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+THINK_CLOSE = "</think>"
+TOOL_CALL = "<tool_call>"
+END = "<|im_end|>"
+
+
+def smoke_turns() -> list[dict]:
+    tools = [
+        {"type": "function", "function": {"name": name, "description": description,
+         "parameters": {"type": "object", "properties": {arg: {"type": "string"}}, "required": [arg]}}}
+        for name, description, arg in (
+            ("read_file", "Read a workspace file", "path"),
+            ("run_command", "Run a workspace command", "command"),
+        )
+    ]
+    history = [{"role": "user", "content": "Check that normalize.py strips surrounding whitespace."}]
+    for path, note, result in (
+        ("normalize.py", "Inspect the implementation first.", "def normalize(text):\n    return text.strip()"),
+        ("test_normalize.py", "Check that the test covers whitespace on both sides.",
+         "from normalize import normalize\nassert normalize(' x ') == 'x'"),
+    ):
+        history.extend([
+            {"role": "assistant", "content": "", "reasoning_content": note,
+             "tool_calls": [{"function": {"name": "read_file", "arguments": {"path": path}}}]},
+            {"role": "tool", "content": result},
+        ])
+    call = {"role": "assistant", "content": "",
+            "reasoning_content": "Executing the assertion checks the behavior in the current workspace.",
+            "tool_calls": [{"function": {"name": "run_command", "arguments": {"command": "python test_normalize.py"}}}]}
+    return [
+        {"mode": "kept", "history": history, "target": call, "tools": tools},
+        {"mode": "dropped", "history": history, "target": call, "tools": tools},
+        {"mode": "direct", "history": history, "target": {**call, "reasoning_content": ""}, "tools": tools},
+        {"mode": "dropped", "history": [*history, call, {"role": "tool", "content": "Exit code 0."}],
+         "target": {"role": "assistant", "reasoning_content": "The assertion exited successfully.",
+                    "content": "`python test_normalize.py` passed."}, "tools": tools},
+    ]
+
+
+def encode_turn(row, tokenizer, max_length: int) -> dict:
+    mode, target = row["mode"], row["target"]
+    if mode not in {"kept", "dropped", "direct"} or target.get("role") != "assistant":
+        raise ValueError("Expected a supported mode and one assistant target")
+    thinking = mode != "direct"
+    reasoning = target.get("reasoning_content", "").strip()
+    if bool(reasoning) != thinking or any(marker in reasoning for marker in ("<think>", THINK_CLOSE, TOOL_CALL, END)):
+        raise ValueError("Invalid target reasoning for mode")
+    calls = target.get("tool_calls") or []
+    content = (target.get("content") or "").strip()
+    if not (calls or content) or any(marker in content for marker in ("<think>", THINK_CLOSE, TOOL_CALL, END)):
+        raise ValueError("Expected visible text or a structured tool call")
+    history = [dict(message) for message in row["history"]]
+    if mode != "kept":
+        for message in history:
+            if message["role"] == "assistant":
+                message["reasoning_content"] = ""
+
+    options = {"tools": row.get("tools"), "enable_thinking": thinking, "tokenize": False}
+    prefix = tokenizer.apply_chat_template(history, add_generation_prompt=True, **options)
+    rendered = tokenizer.apply_chat_template([*history, target], add_generation_prompt=False, **options).rstrip("\n")
+    if not rendered.startswith(prefix) or not rendered.endswith(END):
+        raise ValueError("Template did not preserve the generation prefix and assistant terminator")
+    completion = rendered[len(prefix):]
+    if completion.count(THINK_CLOSE) != int(thinking) or completion.count(TOOL_CALL) != len(calls):
+        raise ValueError("Wrong reasoning or tool markers in completion")
+    if thinking and calls and completion.index(THINK_CLOSE) > completion.index(TOOL_CALL):
+        raise ValueError("Tool call starts inside reasoning")
+
+    ids = tokenizer.encode(rendered, add_special_tokens=False)
+    if len(ids) > max_length:
+        raise ValueError(f"Example length {len(ids)} exceeds token limit {max_length}")
+    prefix_ids = tokenizer.encode(prefix, add_special_tokens=False)
+    if ids[:len(prefix_ids)] != prefix_ids:
+        raise ValueError("Tokenization changed across the prompt/completion boundary")
+    supervised = ids[len(prefix_ids):]
+    close_id = tokenizer.convert_tokens_to_ids(THINK_CLOSE)
+    if supervised.count(close_id) != int(thinking) or supervised[-1] != tokenizer.convert_tokens_to_ids(END):
+        raise ValueError("Wrong closing or end token in supervised labels")
+    return {"input_ids": ids, "attention_mask": [1] * len(ids), "labels": [-100] * len(prefix_ids) + supervised}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", type=Path, help="Curated turn JSONL. Omit for a smoke test with synthetic fixtures.")
+    parser.add_argument("--validation", type=Path, help="Held-out turn JSONL for loss evaluation.")
+    parser.add_argument("--out-dir", type=Path, default=Path("out/qwen35-v4-smoke"))
+    parser.add_argument("--template", type=Path, help="Exact deployment template if different from the pinned base.")
+    parser.add_argument("--max-length", type=int, default=4096)
+    parser.add_argument("--max-steps", type=int)
+    parser.add_argument("--preflight", action="store_true", help="Render and check labels without loading model weights.")
+    args = parser.parse_args()
+
+    if not args.preflight:
+        from unsloth import FastModel
+
+    from transformers import AutoTokenizer
+
+    tokenizer = AutoTokenizer.from_pretrained(BASE, revision=REVISION)
+    if args.template:
+        tokenizer.chat_template = args.template.read_bytes().decode("utf-8")
+    if args.data:
+        with args.data.open(encoding="utf-8") as source:
+            rows = [json.loads(line) for line in source if line.strip()]
+    else:
+        rows = smoke_turns()
+        # Exercise near-cap memory on a tool result in each smoke example.
+        for row in rows:
+            row["history"] = [dict(message) for message in row["history"]]
+            base_length = len(encode_turn(row, tokenizer, args.max_length)["input_ids"])
+            row["history"][2]["content"] += "\n# fixture" * max(0, (args.max_length - base_length - 64) // 3)
+
+    def encode_rows(source, path):
+        encoded = []
+        for number, row in enumerate(source, start=1):
+            try:
+                encoded.append(encode_turn(row, tokenizer, args.max_length))
+            except (KeyError, TypeError, ValueError) as error:
+                raise ValueError(f"Invalid turn {number} in {path}: {error}") from error
+        if not encoded:
+            raise ValueError(f"No turns in {path}")
+        return encoded
+
+    samples = encode_rows(rows, args.data or "smoke fixtures")
+    validation = None
+    if args.validation:
+        with args.validation.open(encoding="utf-8") as source:
+            validation_rows = [json.loads(line) for line in source if line.strip()]
+        validation = {
+            mode: encode_rows([row for row in validation_rows if row["mode"] == mode], args.validation)
+            for mode in ("kept", "dropped", "direct")
+        }
+    counts = dict(Counter(row["mode"] for row in rows))
+    if set(counts) != {"kept", "dropped", "direct"}:
+        raise ValueError("Expected examples for all three modes")
+    manifest = {
+        "model": BASE, "revision": REVISION, "data": str(args.data) if args.data else "smoke fixtures",
+        "template_sha256": hashlib.sha256(tokenizer.chat_template.encode()).hexdigest(),
+        "turns_by_mode": counts, "max_input_tokens": max(len(s["input_ids"]) for s in samples),
+        "validation_turns_by_mode": {mode: len(group) for mode, group in (validation or {}).items()},
+        "input_tokens": sum(len(s["input_ids"]) for s in samples),
+        "supervised_tokens_by_mode": {
+            mode: sum(sum(label != -100 for label in s["labels"]) for r, s in zip(rows, samples) if r["mode"] == mode)
+            for mode in counts
+        },
+    }
+    print(json.dumps(manifest, indent=2), flush=True)
+    if args.preflight:
+        return
+
+    import torch
+    from transformers import Trainer, TrainerCallback, TrainingArguments, default_data_collator
+
+    if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported():
+        raise RuntimeError("The v4 smoke run requires a CUDA GPU with BF16 support")
+    for sample in samples[:4]:
+        if default_data_collator([sample])["labels"][0].tolist() != sample["labels"]:
+            raise RuntimeError("Batch collation changed the audited labels")
+
+    model, _ = FastModel.from_pretrained(
+        model_name=BASE, revision=REVISION, max_seq_length=args.max_length,
+        dtype=torch.bfloat16, load_in_4bit=False, full_finetuning=False,
+    )
+    model = FastModel.get_peft_model(
+        model, finetune_vision_layers=False, finetune_language_layers=True,
+        finetune_attention_modules=True, finetune_mlp_modules=True,
+        r=32, lora_alpha=32, lora_dropout=0, bias="none",
+        use_gradient_checkpointing="unsloth", random_state=3407,
+    )
+    max_steps = args.max_steps if args.max_steps is not None else (-1 if args.data else 8)
+
+    class StepTiming(TrainerCallback):
+        def on_step_begin(self, args, state, control, **kwargs):
+            torch.cuda.synchronize()
+            self.started = perf_counter()
+
+        def on_step_end(self, args, state, control, **kwargs):
+            torch.cuda.synchronize()
+            print(f"step={state.global_step} step_seconds={perf_counter() - self.started:.2f}", flush=True)
+
+    trainer = Trainer(
+        model=model, processing_class=tokenizer, train_dataset=samples, data_collator=default_data_collator,
+        eval_dataset=validation,
+        callbacks=[] if args.data else [StepTiming()],
+        args=TrainingArguments(
+            output_dir=str(args.out_dir), per_device_train_batch_size=1, gradient_accumulation_steps=8 if args.data else 4,
+            per_device_eval_batch_size=1, prediction_loss_only=True,
+            bf16=True, learning_rate=6e-5, optim="adamw_torch", num_train_epochs=1,
+            max_steps=max_steps, save_strategy="steps" if args.data else "no", save_steps=50,
+            save_total_limit=3, logging_steps=1, logging_nan_inf_filter=False, warmup_steps=0.05, seed=3407, report_to="none",
+        ),
+    )
+    if validation:
+        trainer.save_metrics("base", trainer.evaluate(metric_key_prefix="base"))
+    result = trainer.train()
+    if not math.isfinite(result.training_loss):
+        raise RuntimeError("Training loss is non-finite")
+    trainer.save_metrics("train", {**result.metrics, "peak_cuda_allocated_gib": torch.cuda.max_memory_allocated() / 2**30})
+    trainer.save_model(str(args.out_dir / "adapter"))
+    if validation:
+        trainer.save_metrics("pilot", trainer.evaluate(metric_key_prefix="pilot"))
+    (args.out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Local app install and big artifacts (adapters, GGUFs, checkpoints)
+LM Studio/
+models/
+out/
+*.gguf
+*.safetensors
+
+# Built datasets: rebuild with the data/build_*.py scripts
+data/processed*/
+
+# Personal agent memory
+.remember/
+.claude/settings.local.json

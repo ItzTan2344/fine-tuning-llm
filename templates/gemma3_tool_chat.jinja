@@ -1,0 +1,44 @@
+{{ bos_token }}
+{%- if messages[0]['role'] == 'system' -%}
+    {%- set system_message = messages[0]['content'] -%}
+    {%- set loop_messages = messages[1:] -%}
+{%- else -%}
+    {%- set system_message = '' -%}
+    {%- set loop_messages = messages -%}
+{%- endif -%}
+{%- for message in loop_messages -%}
+    {%- if message['role'] == 'user' -%}
+        {{- '<start_of_turn>user\n' -}}
+        {%- if loop.first -%}
+            {%- if system_message -%}
+                {{- system_message + '\n\n' -}}
+            {%- endif -%}
+            {%- if tools -%}
+                {{- 'You have access to the following tools. To call a tool, respond with a <tool_call> block containing JSON {"name": "...", "arguments": {...}}.\n' -}}
+                {{- 'Tools:\n' + (tools | tojson) + '\n\n' -}}
+            {%- endif -%}
+        {%- endif -%}
+        {{- message['content'] | trim + '<end_of_turn>\n' -}}
+    {%- elif message['role'] == 'tool' -%}
+        {{- '<start_of_turn>user\n<tool_response>\n' + (message['content'] | trim) + '\n</tool_response><end_of_turn>\n' -}}
+    {%- elif message['role'] == 'assistant' -%}
+        {{- '<start_of_turn>model\n' -}}
+        {%- if message.get('content') -%}
+            {{- message['content'] | trim -}}
+        {%- endif -%}
+        {%- if message.get('tool_calls') -%}
+            {%- if message.get('content') -%}
+                {{- '\n' -}}
+            {%- endif -%}
+            {%- for tool_call in message['tool_calls'] -%}
+                {%- set fn = tool_call['function'] if 'function' in tool_call else tool_call -%}
+                {{- '<tool_call>\n{"name": ' + (fn['name'] | tojson) + ', "arguments": ' + (fn['arguments'] if fn['arguments'] is string else (fn['arguments'] | tojson)) + '}\n</tool_call>' -}}
+                {%- if not loop.last -%}{{- '\n' -}}{%- endif -%}
+            {%- endfor -%}
+        {%- endif -%}
+        {{- '<end_of_turn>\n' -}}
+    {%- endif -%}
+{%- endfor -%}
+{%- if add_generation_prompt -%}
+    {{- '<start_of_turn>model\n' -}}
+{%- endif -%}

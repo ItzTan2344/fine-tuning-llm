@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from build_v4_pilot import MODES, TOOLS, call
+from build_v5_recovery import scrub
 
 # Each check prints an identifying assertion message for every stage that fails.
 # Patches are ordered so the next check confirms the first fix and exposes the next defect.
@@ -92,7 +93,7 @@ def replay(task, index: int) -> list[dict]:
 
         def run(reason: str, should_pass: bool) -> str:
             proc = subprocess.run(argv, cwd=root, text=True, encoding="utf-8", capture_output=True, timeout=15)
-            details = (proc.stdout + proc.stderr).replace(root.as_uri() + "/", "").replace(str(root) + "/", "").replace(str(root) + "\\", "").strip()
+            details = scrub(proc.stdout + proc.stderr, root).strip()
             assert (proc.returncode == 0) == should_pass, (name, reason, details)
             pairs.append((call(reason, "run_command", command=command), f"Exit code {proc.returncode}\n{details}".strip()))
             return details

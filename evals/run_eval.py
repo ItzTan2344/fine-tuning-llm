@@ -54,6 +54,9 @@ def build_request_messages(task: dict[str, Any], inline_tools: bool) -> list[dic
     return messages
 
 
+REASONING_EFFORT = None
+
+
 def call_openai_chat(
     base_url: str,
     model: str,
@@ -73,6 +76,8 @@ def call_openai_chat(
     }
     if not inline_tools:
         payload["tools"] = CORE_TOOLS
+    if REASONING_EFFORT:
+        payload["reasoning_effort"] = REASONING_EFFORT  # LM Studio ignores enable_thinking=false; "none" works
 
     req = urllib.request.Request(
         url,
@@ -205,9 +210,12 @@ def main() -> None:
     parser.add_argument("--max-tokens", type=int, default=320)
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--timeout", type=int, default=120)
+    parser.add_argument("--reasoning-effort", help='e.g. "none" to turn thinking off in LM Studio')
     parser.add_argument("--dry-run", action="store_true", help="Validate tasks and formatting without calling a server.")
     parser.add_argument("--compare", type=Path, nargs=2, metavar=("BEFORE", "AFTER"))
     args = parser.parse_args()
+    global REASONING_EFFORT
+    REASONING_EFFORT = args.reasoning_effort
 
     if args.compare:
         compare_reports(args.compare[0], args.compare[1])

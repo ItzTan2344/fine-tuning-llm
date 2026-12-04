@@ -42,3 +42,25 @@ The trainer evaluates held-out loss before and after training per mode. The prob
 `python data/build_v4_expanded.py` adds 72 training turns from eight multi-file fixes and 18 validation turns from two new tasks. Both Python and Node are used to replay the fixtures. The checker must fail originally, fail differently after the first edit, and succeed after the final edit. The original Python pilot data remains in its existing splits.
 
 Train from stock again with the same runner and the generated `data/processed_v4_expanded` JSONL files. Add `--compare-adapter out/qwen35-v4-pilot/adapter` to the probe command to compare both adapters on the expanded held-out split. The expanded probe checks verification after an edit and whether the agent inspects the next file after a new failure. These replay-based probes and held-out loss guide checkpoint selection. Release still requires the private benchmark and live parser checks.
+
+## GGUF export and versions
+
+Run training inside `tmux` so a dropped SSH session does not kill it. Add `--gguf-name qwen3.5-4b-agentic-v5` to export `Q4_K_M` with Unsloth's `save_pretrained_gguf` after training (`--gguf-quant` changes the quant). The runner renames the file to `<name>.Q4_K_M.gguf`, writes a `.sha256` beside it and records the file, hash and key package versions in `manifest.json`. It writes every installed package to `packages.txt`. The v4 GGUF was also made with Unsloth `Q4_K_M`, but its package versions were not recorded.
+
+Pin the Unsloth version: install `unsloth==` and `unsloth_zoo==` with the versions from the previous run's `packages.txt`, so the converter and templates match across versions. Download the GGUF, its `.sha256` and the `adapter/` folder.
+
+## v5 data and run
+
+The v5 data comes from three builders and one mixer. The design is in `docs/v5_data_pipeline.md`. The runner is the same; only the data and `--max-length` change.
+
+```
+uv run python data/build_v5_first_response.py
+uv run python data/build_v5_recovery.py
+uv run python data/mix_v5.py
+uv run python scripts/train_qwen35_v4.py --data data/processed_v5/train.jsonl --validation data/processed_v5/val.jsonl --max-length 8192 --preflight
+```
+
+- The recovery builder replays every trajectory and needs Python with pytest, Node and cargo. The default weights are `opencode=0.5,eval=0.5`. Pi is deferred until it is chosen as a deployment harness; to add it, capture `data/harness_profiles/pi.json` with `scripts/capture_harness_request.py` and pass `--profile-weights opencode=0.4,pi=0.4,eval=0.2`.
+- The mixer refuses to write if a row contains eval task text, smoke fixtures or the private prompt, if a family is in both splits, or if a target repeats the call that just failed. It writes `manifest.json` with counts by cohort, mode, profile, language, layout and failure.
+- Train with `--max-length 8192`: OpenCode's system prompt and tool list alone are about 6.6K tokens. On 2026-12-04 the mix had 1,336 train and 228 validation turns, longest input 8,155 tokens, 4.81M input tokens and 65.4K supervised tokens. Check VRAM and step time in the GPU smoke run before the main run.
+- The GPU host needs only `data/processed_v5/train.jsonl` and `val.jsonl`. Copy them over with `scp` rather than rebuilding there.

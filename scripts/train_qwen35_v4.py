@@ -50,6 +50,28 @@ def smoke_turns() -> list[dict]:
     ]
 
 
+def installed_packages() -> list[str]:
+    from importlib.metadata import distributions
+    return sorted(f"{d.metadata['Name']}=={d.version}" for d in distributions())
+
+
+def finalize_gguf(search_dirs: list[Path], name: str, quant: str) -> Path:
+    """Rename Unsloth's exported quant to <name>.<QUANT>.gguf and write a sha256sum file beside it."""
+    tag = quant.upper()
+    # Unsloth's output folder and file names differ between versions, so search for the quant.
+    found = [g for d in search_dirs if d.is_dir() for g in d.rglob("*.gguf") if tag in g.name.upper()]
+    if len(found) != 1:
+        raise RuntimeError(f"Expected one {tag} GGUF in {search_dirs}, found {found}")
+    target = found[0].with_name(f"{name}.{tag}.gguf")
+    found[0].rename(target)
+    digest = hashlib.sha256()
+    with target.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    target.with_name(target.name + ".sha256").write_text(f"{digest.hexdigest()}  {target.name}\n", encoding="utf-8")
+    return target
+
+
 def encode_turn(row, tokenizer, max_length: int) -> dict:
     mode, target = row["mode"], row["target"]
     if mode not in {"kept", "dropped", "direct"} or target.get("role") != "assistant":
@@ -101,6 +123,8 @@ def main() -> None:
     parser.add_argument("--max-length", type=int, default=4096)
     parser.add_argument("--max-steps", type=int)
     parser.add_argument("--preflight", action="store_true", help="Render and check labels without loading model weights.")
+    parser.add_argument("--gguf-name", help="Export a GGUF after training, e.g. qwen3.5-4b-agentic-v5.")
+    parser.add_argument("--gguf-quant", default="q4_k_m", help="Unsloth quantization method for --gguf-name.")
     args = parser.parse_args()
 
     if not args.preflight:
@@ -211,6 +235,17 @@ def main() -> None:
     trainer.save_model(str(args.out_dir / "adapter"))
     if validation:
         trainer.save_metrics("pilot", trainer.evaluate(metric_key_prefix="pilot"))
+    packages = installed_packages()
+    (args.out_dir / "packages.txt").write_text("\n".join(packages) + "\n", encoding="utf-8")
+    versions = {p.split("==")[0].lower(): p.split("==")[1] for p in packages}
+    manifest["packages"] = {k: versions.get(k) for k in ("unsloth", "unsloth_zoo", "torch", "transformers", "peft", "trl")}
+    if args.gguf_name:
+        gguf_dir = args.out_dir / "gguf"
+        model.save_pretrained_gguf(str(gguf_dir), tokenizer, quantization_method=args.gguf_quant)
+        gguf = finalize_gguf([gguf_dir, args.out_dir / "gguf_gguf"], args.gguf_name, args.gguf_quant)
+        manifest["gguf"] = {"file": gguf.name, "quant": args.gguf_quant,
+                            "sha256": gguf.with_name(gguf.name + ".sha256").read_text().split()[0]}
+        print(f"Exported GGUF: {gguf} ({gguf.stat().st_size / 1e9:.2f} GB)", flush=True)
     (args.out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 

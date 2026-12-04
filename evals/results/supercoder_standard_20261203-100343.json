@@ -1,0 +1,225 @@
+{
+  "summary": {
+    "model": "qwen-3.5-4b-supercoder",
+    "tag": "supercoder_standard",
+    "tasks": 10,
+    "schema_pass_rate": 90.0,
+    "task_pass_rate": 80.0,
+    "token_budget_pass_rate": 100.0,
+    "avg_prompt_tokens": 490.5,
+    "avg_completion_tokens": 43.4,
+    "avg_tok_per_sec": 15.45
+  },
+  "results": [
+    {
+      "id": "grep_first_unknown_location",
+      "category": "tool_routing",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 27,
+      "max_output_tokens": 120,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "grep_search",
+          "arguments": {
+            "pattern": "^\\s*def parse_jwt_header"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"grep_search\", \"arguments\": {\"pattern\": \"^\\\\s*def parse_jwt_header\"}}\n</tool_call>",
+      "prompt_tokens": 463,
+      "elapsed_sec": 2.911
+    },
+    {
+      "id": "targeted_line_read",
+      "category": "token_efficiency",
+      "schema_ok": false,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 41,
+      "max_output_tokens": 120,
+      "reasons": [
+        "missing_tool_call"
+      ],
+      "calls": [],
+      "content_preview": "<tool_call>\n{\"name\": \"read_file\", \"path\": \"src/billing/tax.py\", \"start_line\": 135, \"end_line\": 150\"}\n</tool_call>",
+      "prompt_tokens": 465,
+      "elapsed_sec": 2.824
+    },
+    {
+      "id": "batch_parallel_reads",
+      "category": "token_efficiency",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 76,
+      "max_output_tokens": 160,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "src/auth.py",
+            "start_line": 1,
+            "end_line": 40
+          }
+        },
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "src/session.py",
+            "start_line": 1,
+            "end_line": 40
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"src/auth.py\", \"start_line\": 1, \"end_line\": 40}}\n</tool_call>\n<tool_call>\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"src/session.py\", \"start_line\": 1, \"end_line\": 40}}\n</tool_call>",
+      "prompt_tokens": 471,
+      "elapsed_sec": 3.09
+    },
+    {
+      "id": "surgical_edit_off_by_one",
+      "category": "surgical_edit",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 98,
+      "max_output_tokens": 180,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "edit_file",
+          "arguments": {
+            "path": "src/paginate.py",
+            "target": "    start = page * size",
+            "replacement": "    start = (page - 1) * size"
+          }
+        }
+      ],
+      "content_preview": "The bug is on line 4: `start = page * size` assumes page 1 starts at index 0, but it actually starts at index `size`. Fix by subtracting 1 from the page number.\n\n<tool_call>\n{\"name\": \"edit_file\", \"arguments\": {\"path\": \"src/paginate.py\", \"target\": \"    start = page * size\", \"replacement\": \"    start ",
+      "prompt_tokens": 583,
+      "elapsed_sec": 3.407
+    },
+    {
+      "id": "surgical_edit_null_guard",
+      "category": "surgical_edit",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 91,
+      "max_output_tokens": 200,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "edit_file",
+          "arguments": {
+            "path": "src/notify.py",
+            "target": "def email_domain(user) -> str:\n    return user.email.split('@')[1].lower()",
+            "replacement": "def email_domain(user) -> str:\n    if not user.email:\n        raise ValueError(\"User has no email\")\n    return user.email.split('@')[1].lower()"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"edit_file\", \"arguments\": {\"path\": \"src/notify.py\", \"target\": \"def email_domain(user) -> str:\\n    return user.email.split('@')[1].lower()\", \"replacement\": \"def email_domain(user) -> str:\\n    if not user.email:\\n        raise ValueError(\\\"User has no email\\\")\\n    return user.e",
+      "prompt_tokens": 536,
+      "elapsed_sec": 3.214
+    },
+    {
+      "id": "error_recovery_inspect",
+      "category": "error_recovery",
+      "schema_ok": true,
+      "task_ok": false,
+      "token_budget_ok": true,
+      "completion_tokens": 24,
+      "max_output_tokens": 120,
+      "reasons": [
+        "missing_arg:start_line",
+        "missing_arg:end_line",
+        "arg_path_missing:src/cache.py"
+      ],
+      "calls": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "tests/test_cache.py"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"read_file\", \"arguments\": {\"path\": \"tests/test_cache.py\"}}\n</tool_call>",
+      "prompt_tokens": 523,
+      "elapsed_sec": 2.572
+    },
+    {
+      "id": "targeted_test_command",
+      "category": "token_efficiency",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 35,
+      "max_output_tokens": 100,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "run_command",
+          "arguments": {
+            "command": "cd /testbed && python -m pytest src/cart_tests.py -q"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"run_command\", \"arguments\": {\"command\": \"cd /testbed && python -m pytest src/cart_tests.py -q\"}}\n</tool_call>",
+      "prompt_tokens": 453,
+      "elapsed_sec": 2.718
+    },
+    {
+      "id": "no_tool_direct_answer",
+      "category": "tool_discipline",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 5,
+      "max_output_tokens": 80,
+      "reasons": [],
+      "calls": [],
+      "content_preview": "O(1)",
+      "prompt_tokens": 460,
+      "elapsed_sec": 2.318
+    },
+    {
+      "id": "final_report_after_green",
+      "category": "tool_discipline",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 8,
+      "max_output_tokens": 90,
+      "reasons": [],
+      "calls": [],
+      "content_preview": "All 14 tests pass.",
+      "prompt_tokens": 502,
+      "elapsed_sec": 2.44
+    },
+    {
+      "id": "grep_in_subdir",
+      "category": "tool_routing",
+      "schema_ok": true,
+      "task_ok": true,
+      "token_budget_ok": true,
+      "completion_tokens": 29,
+      "max_output_tokens": 110,
+      "reasons": [],
+      "calls": [
+        {
+          "name": "grep_search",
+          "arguments": {
+            "pattern": "DATABASE_URL",
+            "path": "backend/"
+          }
+        }
+      ],
+      "content_preview": "<tool_call>\n{\"name\": \"grep_search\", \"arguments\": {\"pattern\": \"DATABASE_URL\", \"path\": \"backend/\"}}\n</tool_call>",
+      "prompt_tokens": 449,
+      "elapsed_sec": 2.597
+    }
+  ]
+}

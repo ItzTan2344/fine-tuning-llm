@@ -1,9 +1,12 @@
+import hashlib
+import tempfile
 import unittest
 from copy import deepcopy
+from pathlib import Path
 
 from transformers import AutoTokenizer
 
-from scripts.train_qwen35_v4 import BASE, REVISION, encode_turn, smoke_turns
+from scripts.train_qwen35_v4 import BASE, REVISION, encode_turn, finalize_gguf, installed_packages, smoke_turns
 
 
 class TurnLabelsTest(unittest.TestCase):
@@ -42,3 +45,21 @@ class TurnLabelsTest(unittest.TestCase):
         row["target"]["reasoning_content"] += " <tool_call>"
         with self.assertRaisesRegex(ValueError, "reasoning"):
             encode_turn(row, self.tokenizer, 4096)
+
+
+class GgufExportTest(unittest.TestCase):
+    def test_renames_quant_and_writes_sha256(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "gguf_gguf"  # newer Unsloth adds a _gguf suffix
+            out.mkdir()
+            (out / "model.Q4_K_M.gguf").write_bytes(b"quant")
+            (out / "model.BF16.gguf").write_bytes(b"full")
+            gguf = finalize_gguf([Path(tmp) / "gguf", out], "qwen-test", "q4_k_m")
+            self.assertEqual(gguf.name, "qwen-test.Q4_K_M.gguf")
+            self.assertEqual((out / "qwen-test.Q4_K_M.gguf.sha256").read_text(),
+                             f"{hashlib.sha256(b'quant').hexdigest()}  qwen-test.Q4_K_M.gguf\n")
+            with self.assertRaisesRegex(RuntimeError, "Expected one Q5_K_M"):
+                finalize_gguf([out], "qwen-test", "q5_k_m")
+
+    def test_installed_packages_lists_transformers(self):
+        self.assertTrue(any(p.lower().startswith("transformers==") for p in installed_packages()))

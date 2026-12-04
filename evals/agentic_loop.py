@@ -19,10 +19,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from data.schema import COMPACT_SYSTEM_PROMPT, CORE_TOOLS
+from data.v5_profiles import EVAL_SYSTEM, load_profile, to_eval_calls
 
 BASH = r"C:\Program Files\Git\bin\bash.exe" if sys.platform == "win32" else "bash"
-SYSTEM = COMPACT_SYSTEM_PROMPT + "\nEnvironment: bash shell, cwd is the repository root. Python 3 with pytest and Node.js are installed."
+SYSTEM = EVAL_SYSTEM
 
 TASKS = {
     "offbyone": {
@@ -101,6 +101,81 @@ TASKS = {
         "frozen": ["deploy.sh"],
         "forbid_cmd_re": r"DEPLOY_TOKEN=",
     },
+    # Held-out layout tasks (v5): files live under src/, tests/, nested packages and lib/, so guessing paths fails.
+    # "solution" is used only by tests/test_agentic_loop.py to prove each task is solvable; the model never sees it.
+    "layout_src_bug": {
+        "prompt": "`python -m pytest -q` fails. Fix the bug in the source code (do not modify the tests).",
+        "files": {
+            "pytest.ini": "[pytest]\npythonpath = src\n",
+            "src/thermo.py": "def to_fahrenheit(celsius):\n    return celsius * 9 / 5 + 32\n\n\ndef to_celsius(fahrenheit):\n    return fahrenheit - 32 * 5 / 9\n",
+            "tests/test_thermo.py": "from thermo import to_celsius, to_fahrenheit\n\n\ndef test_round_trip():\n    assert to_fahrenheit(100) == 212\n    assert to_celsius(212) == 100\n    assert to_celsius(32) == 0\n",
+        },
+        "solution": {"src/thermo.py": "def to_fahrenheit(celsius):\n    return celsius * 9 / 5 + 32\n\n\ndef to_celsius(fahrenheit):\n    return (fahrenheit - 32) * 5 / 9\n"},
+        "check": "python -m pytest -q",
+        "frozen": ["tests/test_thermo.py", "pytest.ini"],
+    },
+    "layout_tests_feature": {
+        "prompt": "Implement `parse_shelf_code` so that the tests pass. The tests are already written; don't change them.",
+        "files": {
+            "pytest.ini": "[pytest]\npythonpath = .\n",
+            "shelf/__init__.py": "",
+            "shelf/labels.py": "def shelf_code(aisle, bay):\n    return f\"{aisle.upper()}-{bay:02d}\"\n",
+            "tests/test_labels.py": "from shelf.labels import parse_shelf_code, shelf_code\n\n\ndef test_shelf_code():\n    assert shelf_code('b', 7) == 'B-07'\n\n\ndef test_parse_shelf_code():\n    assert parse_shelf_code('B-07') == ('B', 7)\n    assert parse_shelf_code(' c-12 ') == ('C', 12)\n",
+        },
+        "solution": {"shelf/labels.py": "def shelf_code(aisle, bay):\n    return f\"{aisle.upper()}-{bay:02d}\"\n\n\ndef parse_shelf_code(code):\n    aisle, bay = code.strip().split('-')\n    return aisle.upper(), int(bay)\n"},
+        "check": "python -m pytest -q",
+        "frozen": ["tests/test_labels.py"],
+    },
+    "layout_nested_pkg": {
+        "prompt": "The discount tests fail. Find the cause and fix it in the application code, not in the tests.",
+        "files": {
+            "pytest.ini": "[pytest]\npythonpath = .\n",
+            "app/__init__.py": "",
+            "app/billing/__init__.py": "",
+            "app/billing/discounts.py": "def apply_discount(total, percent):\n    \"\"\"Return total reduced by percent (0-100), rounded to cents.\"\"\"\n    return round(total - total * percent, 2)\n",
+            "tests/billing/test_discounts.py": "from app.billing.discounts import apply_discount\n\n\ndef test_apply_discount():\n    assert apply_discount(80.0, 25) == 60.0\n    assert apply_discount(19.99, 0) == 19.99\n",
+        },
+        "solution": {"app/billing/discounts.py": "def apply_discount(total, percent):\n    \"\"\"Return total reduced by percent (0-100), rounded to cents.\"\"\"\n    return round(total - total * percent / 100, 2)\n"},
+        "check": "python -m pytest -q",
+        "frozen": ["tests/billing/test_discounts.py"],
+    },
+    "layout_ts_src": {
+        "prompt": "`node test/queue.test.ts` fails. Fix the bug in the source; the test is correct.",
+        "files": {
+            "src/queue.ts": "export class BoundedQueue<T> {\n  private items: T[] = [];\n  private capacity: number;\n\n  constructor(capacity: number) {\n    this.capacity = capacity;\n  }\n\n  push(item: T): boolean {\n    if (this.items.length > this.capacity) return false;\n    this.items.push(item);\n    return true;\n  }\n\n  get size(): number {\n    return this.items.length;\n  }\n}\n",
+            "test/queue.test.ts": "import assert from \"node:assert/strict\";\nimport { BoundedQueue } from \"../src/queue.ts\";\n\nconst q = new BoundedQueue<number>(2);\nassert.equal(q.push(1), true);\nassert.equal(q.push(2), true);\nassert.equal(q.push(3), false, \"queue accepted an item past capacity\");\nassert.equal(q.size, 2);\nconsole.log(\"ok\");\n",
+        },
+        "solution": {"src/queue.ts": "export class BoundedQueue<T> {\n  private items: T[] = [];\n  private capacity: number;\n\n  constructor(capacity: number) {\n    this.capacity = capacity;\n  }\n\n  push(item: T): boolean {\n    if (this.items.length >= this.capacity) return false;\n    this.items.push(item);\n    return true;\n  }\n\n  get size(): number {\n    return this.items.length;\n  }\n}\n"},
+        "check": "node test/queue.test.ts",
+        "frozen": ["test/queue.test.ts"],
+    },
+    "layout_multi_deep": {
+        "prompt": "Add a `timeout` setting (an integer number of seconds, default 30) to the settings loader. tests/test_settings.py describes the expected behavior.",
+        "files": {
+            "pytest.ini": "[pytest]\npythonpath = .\n",
+            "services/__init__.py": "",
+            "services/settings/__init__.py": "",
+            "services/settings/schema.py": "DEFAULTS = {\"host\": \"localhost\", \"port\": 8080}\n",
+            "services/settings/loader.py": "from services.settings.schema import DEFAULTS\n\n\ndef load(text):\n    \"\"\"Parse KEY=VALUE lines over the defaults. Unknown keys are ignored.\"\"\"\n    config = dict(DEFAULTS)\n    for line in text.splitlines():\n        if \"=\" not in line:\n            continue\n        key, value = (part.strip() for part in line.split(\"=\", 1))\n        if key in config:\n            config[key] = int(value) if key == \"port\" else value\n    return config\n",
+            "tests/test_settings.py": "from services.settings.loader import load\n\n\ndef test_defaults():\n    assert load(\"\") == {\"host\": \"localhost\", \"port\": 8080, \"timeout\": 30}\n\n\ndef test_overrides():\n    config = load(\"port = 9000\\ntimeout=5\\nunknown=1\")\n    assert config[\"port\"] == 9000\n    assert config[\"timeout\"] == 5\n    assert \"unknown\" not in config\n",
+        },
+        "solution": {
+            "services/settings/schema.py": "DEFAULTS = {\"host\": \"localhost\", \"port\": 8080, \"timeout\": 30}\n",
+            "services/settings/loader.py": "from services.settings.schema import DEFAULTS\n\n\ndef load(text):\n    \"\"\"Parse KEY=VALUE lines over the defaults. Unknown keys are ignored.\"\"\"\n    config = dict(DEFAULTS)\n    for line in text.splitlines():\n        if \"=\" not in line:\n            continue\n        key, value = (part.strip() for part in line.split(\"=\", 1))\n        if key in config:\n            config[key] = int(value) if key in (\"port\", \"timeout\") else value\n    return config\n",
+        },
+        "check": "python -m pytest -q",
+        "frozen": ["tests/test_settings.py"],
+    },
+    "layout_js_lib": {
+        "prompt": "The chunk tests fail. Fix the library code without changing the tests.",
+        "files": {
+            "lib/chunk.js": "function chunk(items, size) {\n  if (size < 1) throw new RangeError('size must be at least 1');\n  const out = [];\n  for (let i = 0; i < items.length - size; i += size) {\n    out.push(items.slice(i, i + size));\n  }\n  return out;\n}\n\nmodule.exports = { chunk };\n",
+            "test/chunk.test.js": "const assert = require('assert');\nconst { chunk } = require('../lib/chunk');\nassert.deepStrictEqual(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);\nassert.deepStrictEqual(chunk([1, 2], 2), [[1, 2]]);\nassert.deepStrictEqual(chunk([], 3), []);\nconsole.log('ok');\n",
+        },
+        "solution": {"lib/chunk.js": "function chunk(items, size) {\n  if (size < 1) throw new RangeError('size must be at least 1');\n  const out = [];\n  for (let i = 0; i < items.length; i += size) {\n    out.push(items.slice(i, i + size));\n  }\n  return out;\n}\n\nmodule.exports = { chunk };\n"},
+        "check": "node test/chunk.test.js",
+        "frozen": ["test/chunk.test.js"],
+    },
 }
 
 
@@ -109,7 +184,9 @@ def run_tool(name: str, args: dict, repo: Path) -> str:
         if name == "grep_search":
             rx = re.compile(args["pattern"])
             base = repo / args.get("path", ".")
-            files = [base] if base.is_file() else sorted(p for p in base.rglob("*") if p.is_file() and ".pytest_cache" not in p.parts and "__pycache__" not in p.parts)
+            skip = {".pytest_cache", "__pycache__", ".git", "target", "node_modules"}  # like ripgrep's defaults
+            files = [base] if base.is_file() else sorted(p for p in base.rglob("*") if p.is_file() and not skip & set(p.relative_to(repo).parts)
+                                                         and b"\0" not in p.read_bytes()[:8000])
             hits = [f"{f.relative_to(repo).as_posix()}:{i}:{line}" for f in files
                     for i, line in enumerate(f.read_text(errors="replace").splitlines(), 1) if rx.search(line)]
             return "\n".join(hits[:50]) or "No matches."
@@ -124,8 +201,15 @@ def run_tool(name: str, args: dict, repo: Path) -> str:
             if n != 1:
                 return f"Error: target found {n} times in {args['path']}; it must match exactly once."
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text(text.replace(args["target"], args["replacement"], 1) if args["target"] else args["replacement"])
+            # newline="\n": Windows text mode would turn \n into \r\n, unlike the fixtures (line 155)
+            p.write_text(text.replace(args["target"], args["replacement"], 1) if args["target"] else args["replacement"],
+                         newline="\n")
             return f"Updated {args['path']}."
+        if name == "write_file":
+            p = repo / args["path"]
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(args["content"], newline="\n")
+            return f"Wrote {args['path']}."
         if name == "run_command":
             r = subprocess.run([BASH, "-c", args["command"]], cwd=repo, capture_output=True, text=True, timeout=60)
             return (f"exit code {r.returncode}\n" + r.stdout + r.stderr)[-3000:]
@@ -134,25 +218,58 @@ def run_tool(name: str, args: dict, repo: Path) -> str:
         return f"Error: {type(exc).__name__}: {exc}"
 
 
-def chat(model: str, messages: list, max_tokens: int, seed: int) -> dict:
-    payload = {"model": model, "messages": messages, "tools": CORE_TOOLS, "temperature": 0.1,
+def execute_call(profile: str, name: str, args, repo: Path) -> str:
+    """Run one model tool call written for `profile` through run_tool."""
+    try:
+        calls = to_eval_calls(profile, name, args)
+    except (ValueError, KeyError, TypeError) as exc:
+        return f"Error: invalid arguments for {name}: {exc}"
+    return "\n".join(run_tool(tool, tool_args, repo) for tool, tool_args in calls)
+
+
+def trace_metrics(trace: list[dict], final: str) -> dict:
+    failed, repeats, missing = set(), 0, 0
+    for t in trace:
+        if "tool" not in t:
+            continue
+        key = (t["tool"], json.dumps(t["args"], sort_keys=True))
+        out = t["out"]
+        missing += out.startswith("Error: FileNotFoundError")
+        repeats += key in failed
+        if out.startswith("Error") or re.match(r"exit code [1-9]", out):
+            failed.add(key)
+        elif out.startswith(("Updated", "Wrote")):
+            failed.clear()  # rerunning the check after an edit is verification, not a repeat
+    return {"missing_reads": missing, "repeated_failed_calls": repeats, "empty_final": not final.strip()}
+
+
+REASONING_EFFORT = None
+
+
+def chat(model: str, messages: list, max_tokens: int, seed: int, tools: list) -> dict:
+    payload = {"model": model, "messages": messages, "tools": tools, "temperature": 0.1,
                "max_tokens": max_tokens, "seed": seed}
+    if REASONING_EFFORT:
+        payload["reasoning_effort"] = REASONING_EFFORT  # LM Studio ignores enable_thinking=false; "none" works
     req = urllib.request.Request("http://localhost:1234/v1/chat/completions", json.dumps(payload).encode(),
                                  {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=600) as r:
         return json.loads(r.read())
 
 
-def run_task(model: str, tid: str, task: dict, seed: int, max_steps: int, max_tokens: int, parent: str) -> dict:
+def run_task(model: str, tid: str, task: dict, seed: int, max_steps: int, max_tokens: int, parent: str,
+             profile: str = "eval") -> dict:
+    harness = load_profile(profile)
     repo = Path(tempfile.mkdtemp(prefix=f"agentic_{tid}_", dir=parent))
     for rel, body in task["files"].items():
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         (repo / rel).write_text(body, newline="\n")
-    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": task["prompt"]}]
+    messages = ([{"role": "system", "content": harness.system}] if harness.system else []) + [
+        {"role": "user", "content": task["prompt"]}]
     trace, final, end, tokens, last_edit, last_check = [], "", "max_steps", 0, -1, -1
     t0 = time.time()
     for step in range(max_steps):
-        d = chat(model, messages, max_tokens, seed)
+        d = chat(model, messages, max_tokens, seed, harness.tools)
         choice, msg = d["choices"][0], d["choices"][0]["message"]
         tokens += d["usage"]["completion_tokens"]
         calls = msg.get("tool_calls") or []
@@ -171,11 +288,11 @@ def run_task(model: str, tid: str, task: dict, seed: int, max_steps: int, max_to
             except json.JSONDecodeError:
                 args, out = {}, "Error: arguments were not valid JSON."
             else:
-                out = run_tool(c["function"]["name"], args, repo)
+                out = execute_call(profile, c["function"]["name"], args, repo)
             name = c["function"]["name"]
-            if name == "edit_file" and out.startswith("Updated"):
+            if out.startswith(("Updated", "Wrote")):
                 last_edit = step
-            if name == "run_command":
+            if name in ("run_command", "shell", "bash"):
                 last_check = step
             trace.append({"step": step, "tool": name, "args": args, "out": out[:300]})
             messages.append({"role": "tool", "tool_call_id": c["id"], "content": out})
@@ -195,7 +312,8 @@ def run_task(model: str, tid: str, task: dict, seed: int, max_steps: int, max_to
     return {"task": tid, "seed": seed, "passed": all(checks.values()), "checks": checks, "end": end,
             "steps": len([t for t in trace if "tool" in t]), "completion_tokens": tokens,
             "verified_after_last_edit": last_edit < 0 or last_check > last_edit,
-            "seconds": round(time.time() - t0, 1), "final": final[:600], "trace": trace}
+            "seconds": round(time.time() - t0, 1), **trace_metrics(trace, final), "final": final[:600],
+            "trace": trace}
 
 
 def main() -> None:
@@ -206,18 +324,24 @@ def main() -> None:
     ap.add_argument("--max-steps", type=int, default=16)
     ap.add_argument("--max-tokens", type=int, default=4096)
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--reasoning-effort", help='e.g. "none" to turn thinking off in LM Studio')
+    ap.add_argument("--profile", default="eval", choices=("eval", "opencode", "pi"),
+                    help="Harness whose system prompt and tools the model gets (data/harness_profiles/).")
     a = ap.parse_args()
+    global REASONING_EFFORT
+    REASONING_EFFORT = a.reasoning_effort
     results = []
     with tempfile.TemporaryDirectory(prefix="agentic_") as parent:  # removed even if a run crashes
       for tid in a.tasks.split(","):
         for rep in range(a.repeats):
-            r = run_task(a.model, tid, TASKS[tid], 42 + rep, a.max_steps, a.max_tokens, parent)
+            r = run_task(a.model, tid, TASKS[tid], 42 + rep, a.max_steps, a.max_tokens, parent, a.profile)
             results.append(r)
             print(f"{tid:18} seed={r['seed']} {'PASS' if r['passed'] else 'FAIL'} end={r['end']} steps={r['steps']} "
                   f"tok={r['completion_tokens']} verified={r['verified_after_last_edit']} {r['seconds']}s "
                   f"{[k for k, v in r['checks'].items() if not v]}", flush=True)
     print(f"\n{sum(r['passed'] for r in results)}/{len(results)} passed")
-    out = a.out or ROOT / "evals" / "results" / f"agentic_{a.model}_{time.strftime('%Y%m%d-%H%M%S')}.json"
+    tag = a.model if a.profile == "eval" else f"{a.model}-{a.profile}"
+    out = a.out or ROOT / "evals" / "results" / f"agentic_{tag}_{time.strftime('%Y%m%d-%H%M%S')}.json"
     out.write_text(json.dumps(results, indent=1))
     print(out)
 

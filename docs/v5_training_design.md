@@ -1,5 +1,7 @@
 # Qwen3.5-4B agentic v5 preparation
 
+V5 is the last general-purpose coding release and the baseline for v6 onward, which will focus on Rust and TypeScript application development. Keep v5 training and evaluation broad across languages, repository layouts, and task types.
+
 ## Baseline and failure cases
 
 - The v4 `Q4_K_M` build passed 10/10 short LM Studio probes for the expected next tool call with earlier reasoning dropped. The comparable v3 run passed 3/10. These probes supplied tool history and scored one next action. [V4 probes](../out/qwen35-v4-expanded/v4_lmstudio_dropped_probe.json) · [V3 probes](../out/qwen35-v4-expanded/v3_lmstudio_dropped_probe.json)
@@ -15,6 +17,15 @@ In the first controlled v4 Q4 replay, the highest count of a repeated reasoning 
 
 Run the private five-task coding suite with two repeats per task. Use the same quantization, context, task fixtures, harness, and per-mode sampling for v3, v4, and candidate v5. Score thinking off, thinking on with previous reasoning dropped, and thinking on with it retained separately. Keep external tools limited to a disposable evaluation environment since the original harness launches PowerShell with host privileges. Capture whether the final state was verified after the last edit. The user's private prompt, benchmark repositories, transcripts, and checks remain held out.
 
+v4 baseline on the expanded agentic suite (8 original and 6 layout tasks, seeds 42 and 43, Q4_K_M in LM Studio, system Python, 2026-12-04):
+
+| Profile | Original 8 | Layout 6 | Missing reads | Repeated failed calls | Empty finals | Result file |
+| --- | --- | --- | --- | --- | --- | --- |
+| eval (compact prompt, 5 tools) | 13/16 | 10/12 | 17 | 11 | 5 | `agentic_qwen3.5-4b-agentic-v4_20261204-184542.json` |
+| opencode (captured 2.4.2 prompt and 11 tools) | 11/16 | 4/12 | 38 | 21 | 8 | `agentic_qwen3.5-4b-agentic-v4-opencode_20261204-191125.json` |
+
+The repeated-failed-call counts use the corrected metric: a rerun after a successful edit is not a repeat. They were recomputed from the stored traces, because both files were written before that fix. Under the OpenCode profile the tool outputs keep the eval harness's text (for example `glob` returns `find` output), not OpenCode's own formats. The same holds for the OpenCode rows in the recovery shard. Recording OpenCode's real output formats is open work.
+
 ## 2. Expand the training corpus from verified work
 
 | Cohort | Suggested share of target turns | Evidence required |
@@ -25,15 +36,29 @@ Run the private five-task coding suite with two repeats per task. Use the same q
 
 Treat those ratios as pilot defaults. Split by repository or task family before curating variants. Track both target-turn and supervised-token proportions. Start with roughly 1,200–2,000 distinct target turns if enough verified material is available. For first-response tasks, cover long user-provided code, code review, design constraints, and multi-file changes. Include first-turn and later-turn targets in which the task can be completed with a short visible plan. Remove repetitive, truncated, unsupported, or unverified teacher targets. Prefer tasks from independent sources and keep provenance with the replay result.
 
+### Dataset sources
+
+| Source | Planned use | Status |
+| --- | --- | --- |
+| V4 expanded replay corpus | Reuse selected verified training turns for direct answers and tool calls. Preserve the validation split. | Available through [the v4 builders](v4_run.md). |
+| V5 first-response pilot | Original Python, JavaScript, and SQLite tasks with an existing implementation, a complete replacement, and independent acceptance checks. | Three verified training seeds. Build with `uv run python data/build_v5_first_response.py` to produce `data/processed_v5/first_response_pilot.jsonl`. |
+| Original multi-file recovery fixtures | Extend replay coverage to nested layouts, failed tool calls, and errors that persist after the first edit. | Built: 31 template families (Python, JS, TS, shell, SQL, Rust; 26 train, 5 val) placed in several layouts with one injected failure each, rendered for the OpenCode and eval harnesses. 1,093 train and 186 val turns. Build with `uv run python data/build_v5_recovery.py`, then mix with `data/mix_v5.py`. See [the v5 data pipeline](v5_data_pipeline.md) and [the run guide](v4_run.md#v5-data-and-run). |
+| [Magicoder OSS-Instruct](https://huggingface.co/datasets/ise-uiuc/Magicoder-OSS-Instruct-75K) | Source leads for substantial first-response and direct coding tasks across languages. | Candidate source. Include individual examples only after provenance review and independent checks. |
+| [SWE-smith trajectories](https://huggingface.co/datasets/SWE-bench/SWE-smith-trajectories) | Source leads for longer repository repair and test/fix workflows. | Candidate source. Check repository and task overlap, replay eligible fixes against their checks, and verify that selected turns fit 4K with the necessary history. |
+
+The first-response pilot needs to grow beyond small replacement tasks. Add substantial implementation and review prompts, plus general scripting, data processing, testing, and repo maintenance tasks. Keep the audited 159-row Jackrong and Crownelius merge outside training. Existing v4 data, the first-response pilot and the recovery shard are the available inputs. The 2026-12-04 mix has 1,336 train turns. Its cohort shares are 8% first-response, 67% tool-results and 25% direct, against the 30/45/25 target above. The first-response gap stays open until the thinking shard is added with `data/mix_v5.py --thinking-shard`. The target corpus and its release evaluation are still incomplete.
+
 ## 3. Run one controlled fine-tune
 
-Retain v4's pinned base, chat template, token-level masking, and tested BF16 LoRA setup. Start a fresh adapter so that the first comparison isolates the effect of the revised data. Use the v4 runner at 4K and add only the checks needed for the new cohort. Audit actual batch labels for tool-free first turns, first tool calls, late tool calls, and both history policies. Check that the empty think prefill is masked in direct mode and that `</think>` is supervised before the answer or tool call in thinking mode. Use the actual input-token count and a short GPU smoke run to budget the main run. Export the best candidate to Q4 and rerun the release probes through LM Studio.
+Retain v4's pinned base, chat template, token-level masking, and tested BF16 LoRA setup. Start a fresh adapter so that the first comparison isolates the effect of the revised data. Use the v4 runner at 8K (`--max-length 8192`), because OpenCode-profile rows carry about 6.6K tokens of harness prompt, and add only the checks needed for the new cohort. Audit actual batch labels for tool-free first turns, first tool calls, late tool calls, and both history policies. Check that the empty think prefill is masked in direct mode and that `</think>` is supervised before the answer or tool call in thinking mode. Use the actual input-token count and a short GPU smoke run to budget the main run. Export the best candidate to Q4 and rerun the release probes through LM Studio.
 
 ## 4. Release gates
 
 1. **Long reasoning.** The private prompt must return a usable visible answer on all three fixed seeds. On a wider held-out cohort of at least 40 first-response prompts, aim for at least 95% valid visible completions with no repeated reasoning burst. Pick reasoning and completion budgets before scoring, with room for the deliverable.
 2. **Tool visibility.** Preserve at least 95% valid visible next calls on at least 40 depth-2+ probes per history policy, with a gap of at most five percentage points. Score raw generation and LM Studio parsing separately.
 3. **Coding outcome.** Compare rubric passes, auto-checks, and final-state verification with v4 on matched end-to-end runs. Require an improvement on at least one primary coding metric without a regression on the other, and report results separately per mode.
+
+Record general coding results by language and task family so v6 can be compared against v5 as a fixed general baseline. Keep this evaluation material held out of both releases.
 
 A decoding fallback can bound a loop during use. After a repeated span or an empty visible response, stop generation and retry that turn once with thinking off, preserving prior tool results and workspace changes. Report fallback use separately from calls that succeeded on the first attempt.
 

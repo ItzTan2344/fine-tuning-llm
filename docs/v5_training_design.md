@@ -52,6 +52,36 @@ The first-response pilot needs to grow beyond small replacement tasks. Add subst
 
 Retain v4's pinned base, chat template, token-level masking, and tested BF16 LoRA setup. Start a fresh adapter so that the first comparison isolates the effect of the revised data. Use the v4 runner at 8K (`--max-length 8192`), because OpenCode-profile rows carry about 6.6K tokens of harness prompt, and add only the checks needed for the new cohort. Audit actual batch labels for tool-free first turns, first tool calls, late tool calls, and both history policies. Check that the empty think prefill is masked in direct mode and that `</think>` is supervised before the answer or tool call in thinking mode. Use the actual input-token count and a short GPU smoke run to budget the main run. Export the best candidate to Q4 and rerun the release probes through LM Studio.
 
+### Run readiness (checked 2026-12-04, after merging PR #3)
+
+The local data path was run end to end on `main` at `9a40ecf`:
+
+- **Data:** `build_short_answers.py` produced 128 train and 24 val turns. `mix_v5.py --thinking-shard data/processed_v5_thinking` produced 1,464 train and 252 val turns, and all leak checks passed.
+- **Preflight:** `--max-length 8192 --preflight` passes. The longest input is 8,155 tokens, which leaves 37 tokens of headroom.
+- **Size:** 4.81M input tokens, of which 68K are supervised. At 1 epoch, batch 1 and 8-step accumulation, that is about 183 optimizer steps.
+
+**Missing before the paid run:**
+
+1. **Copy the rebuilt data to the GPU host.** Copy `data/processed_v5/` from this rebuild, which includes the thinking shard, and pull the repo at `9a40ecf` or later. Earlier copies lack the thinking shard and PR #3's runner flags.
+2. **Pin the host environment.** Install `unsloth==` and `unsloth_zoo==` at the versions in the v4 `packages.txt`. The v4 run didn't record them, so record them on this run (`packages.txt` is written automatically). Without them the GGUF converter can differ between runs.
+3. **Check VRAM at the longest row.** v4 peaked at 16.0 GiB with rows of at most 1.5K tokens. v5 rows reach 8.2K, and a 4-step smoke run samples only 32 random rows, so it may never load the longest one. Watch `nvidia-smi` during the first 50 steps of the real run, or train once on a file holding only the longest rows. If memory runs out, drop the rows above 6K rather than truncating them.
+4. **Check the L0/L2 code on the GPU.** It has never run on a GPU. On the smoke run, check two things from [the thinking doc](v5_thinking_and_regularization.md#commands): `reg_penalty` × 8 should equal `l2·l2_sum_sq + l0·l0_expected_open`, and `l0_open_fraction` should move. If either check fails, run the baseline only and leave the penalties for later.
+5. **Budget the time.** v4 trained on 187.5K tokens in 66.5 s, about 2.8K tokens/s on short rows. At that rate one v5 run takes about 30 min. Longer rows will be slower, so plan for up to about 1 h per run, plus the base and pilot evals and about 15 min for the GGUF export. Three matched runs (base, L2, L2+L0) fit in about 3–4 h. The current balance covers about 6.5 h on the RTX 4090, so start with the smoke run and recompute from its step time.
+6. **Export a GGUF from every run you might ship.** The commands in the thinking doc export only from L2+L0. Validation loss alone does not pass any release gate, so give each matched run `--gguf-name` with its own name (`-base`, `-l2`, `-l2-l0`). Also download each `adapter/` folder. Resuming is not possible for L0 runs.
+7. **Shut down the server.** After the GGUF files, their `.sha256` files and the adapters are downloaded and the hashes match, stop the rented server.
+
+**Data gaps this run accepts.** They don't block training. Record them in the results:
+
+- **First-response share is 16% against the 30% target.** The 236 turns include 128 short answers and only 3 substantial first-response tasks. This run therefore tests whether short answers cut thinking length, but not the long-reasoning loop on substantial prompts (gate 1).
+- **The OpenCode rows use the eval harness's tool-output text,** not OpenCode's real formats. Pi isn't covered.
+- **Validation has no shell or Rust rows.**
+
+**Evals that don't exist yet.** They are needed for the release gates in section 4, but not for training:
+
+- **Gate 1:** a held-out cohort of 40 or more substantial first-response prompts. Only the private prompt and the 12 `basic_diagnostic` prompts exist.
+- **Gate 2:** 40 or more depth-2+ tool-visibility probes per history policy. v4 used 10.
+- **Ready to run on the downloaded GGUFs:** `evals/basic_diagnostic.py` (v4 vs candidate, same settings), `evals/agentic_loop.py` under both profiles against the v4 baseline table in section 1, and the private-prompt replay on three seeds. Load one model at a time.
+
 ## 4. Release gates
 
 1. **Long reasoning.** The private prompt must return a usable visible answer on all three fixed seeds. On a wider held-out cohort of at least 40 first-response prompts, aim for at least 95% valid visible completions with no repeated reasoning burst. Pick reasoning and completion budgets before scoring, with room for the deliverable.

@@ -1,0 +1,38 @@
+{
+  "model": "qwen3.5-4b-agentic-v4",
+  "settings": {
+    "temperature": 0,
+    "seed": 42,
+    "max_tokens": 2048,
+    "context": 4096
+  },
+  "note": "Rerun of the two default-mode cap failures from basic_diagnostic_20261204-153022.json",
+  "results": [
+    {
+      "finish": "stop",
+      "output_tokens": 740,
+      "reasoning_tokens": 696,
+      "reasoning_chars": 2135,
+      "visible_chars": 23,
+      "repeat_count_in_12_lines": 2,
+      "visible_complete_without_line_loop": true,
+      "id": "subtract_vi",
+      "expected": "63",
+      "content": "100 trừ 37 bằng **63**.",
+      "correct": false
+    },
+    {
+      "finish": "stop",
+      "output_tokens": 781,
+      "reasoning_tokens": 738,
+      "reasoning_chars": 2741,
+      "visible_chars": 3,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true,
+      "id": "slice",
+      "expected": "lan",
+      "content": "lan",
+      "correct": true
+    }
+  ]
+}

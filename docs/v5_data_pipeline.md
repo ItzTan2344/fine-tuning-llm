@@ -145,7 +145,7 @@ The exact family list and wording, which layout × language × failure combinati
 
 - Testing happens in LM Studio through the eval harness. Deployment will be OpenCode or Pi, so training targets both (section 2).
 - Templates for the bulk, a teacher slice as phase 2, no outside datasets for v5.
-- A contributor owns thinking-mode data and loop fixes.
+- A contributor owns thinking-mode data and loop fixes: see [the thinking shard](v5_thinking_and_regularization.md).
 
 ## Needs the user
 

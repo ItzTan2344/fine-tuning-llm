@@ -113,6 +113,8 @@ def encode_turn(row, tokenizer, max_length: int) -> dict:
         raise ValueError("Wrong closing or end token in supervised labels")
     # Per-row budget: short questions must close </think> within a few dozen tokens.
     budget = row.get("max_reasoning_tokens")
+    if budget is not None and not thinking:
+        raise ValueError("max_reasoning_tokens is set on a turn without thinking")
     if budget is not None and supervised.index(close_id) > budget:
         raise ValueError(f"Reasoning uses {supervised.index(close_id)} tokens, over its budget of {budget}")
     return {"input_ids": ids, "attention_mask": [1] * len(ids), "labels": [-100] * len(prefix_ids) + supervised}

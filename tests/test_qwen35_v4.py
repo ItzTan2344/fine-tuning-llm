@@ -48,6 +48,10 @@ class TurnLabelsTest(unittest.TestCase):
             encode_turn(budget_row, self.tokenizer, 4096)
         budget_row["max_reasoning_tokens"] = 200
         encode_turn(budget_row, self.tokenizer, 4096)
+        direct = deepcopy(smoke_turns()[2])
+        direct["max_reasoning_tokens"] = 40
+        with self.assertRaisesRegex(ValueError, "without thinking"):
+            encode_turn(direct, self.tokenizer, 4096)
         row["target"]["reasoning_content"] += " <tool_call>"
         with self.assertRaisesRegex(ValueError, "reasoning"):
             encode_turn(row, self.tokenizer, 4096)

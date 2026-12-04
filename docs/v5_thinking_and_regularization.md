@@ -21,7 +21,7 @@ What training should fix is the length of the thinking. The model spends 80–74
 - `max_reasoning_tokens` on a row is enforced by `encode_turn` with the real tokenizer.
 - Every thinking target must supervise exactly one `</think>` and end with `<|im_end|>`. The preflight fails otherwise.
 - Short answers are recomputed independently: Python operators, or `print()` run in a subprocess.
-- The builder rejects held-out prompts from `evals/basic_diagnostic.py` and the UI tests, including their operand pairs.
+- The builder rejects held-out prompts from `evals/basic_diagnostic.py` and the UI tests, their operand pairs, and any prompt whose template is 70% or more similar to one of them (accents, case and numbers ignored). Otherwise those diagnostics would test memorised templates instead of transfer.
 - Validation families (`max_min`, `count_words`, `upper_text`) never appear in train. Each row carries `family`, so the mixer's train/val family check covers the shard.
 
 ## Penalties

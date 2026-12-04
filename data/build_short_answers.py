@@ -3,14 +3,17 @@
 Each target thinks in one or two sentences, closes </think> within a per-row token budget
 (enforced by encode_turn), and answers in exactly the format the prompt asks for.
 Answers are recomputed independently (Python operators, or running print() in a subprocess).
-Held-out prompts from evals/basic_diagnostic.py and the UI tests are rejected, operands included.
+Prompts from evals/basic_diagnostic.py and the UI tests are rejected, and so are near-copies of their
+templates (accents, case and numbers ignored), so those diagnostics still measure transfer.
 """
 import argparse
+import difflib
 import json
 import random
 import re
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,10 +27,25 @@ HELD_OUT_PROMPTS = {t[1] for t in HELD_OUT_TASKS} | {
 HELD_OUT_PAIRS = {frozenset(p) for p in [(17, 26), (7, 8), (100, 37), (36, 58)]}
 HELD_OUT_SNIPPETS = ['"planet"[1:4]', "len([3, 3, 8])", "bool([])", "[9, 2, 5]", "Mai owns", "Nam nuôi", "READY", "DONE"]
 SIMPLE_BUDGET, GREETING_BUDGET = 40, 30
+MAX_TEMPLATE_SIMILARITY = 0.7  # a held-out prompt with new numbers is still the held-out item
 
 
 def norm(text):
     return re.sub(r"\s+", "", text).casefold()
+
+
+def shape(text):
+    """Accents, case and numbers removed, so "Chi tra loi bang so: 100 tru 37" matches its accented variants."""
+    text = unicodedata.normalize("NFKD", text.replace("đ", "d").replace("Đ", "D"))
+    return re.sub(r"\d+", "#", "".join(c for c in text if not unicodedata.combining(c)).casefold())
+
+
+HELD_OUT_SHAPES = [shape(p) for p in HELD_OUT_PROMPTS]
+
+
+def too_close_to_held_out(prompt):
+    probe = shape(prompt)
+    return any(difflib.SequenceMatcher(None, probe, h).ratio() >= MAX_TEMPLATE_SIMILARITY for h in HELD_OUT_SHAPES)
 
 
 def run_print(expr):
@@ -57,8 +75,8 @@ def arithmetic_en(rng):
 def arithmetic_vi(rng):
     a, b = operands(rng)
     op, value = rng.choice([("cộng", a + b), ("trừ", a - b), ("nhân", a * b)])
-    prompt = rng.choice([f"Chỉ trả lời bằng số: {a} {op} {b} bằng bao nhiêu?", f"{a} {op} {b} bằng mấy? Chỉ ghi số.",
-                         f"Tính {a} {op} {b}, chỉ trả về con số."])
+    prompt = rng.choice([f"{a} {op} {b} bằng mấy? Chỉ ghi số.", f"Tính {a} {op} {b}, chỉ trả về con số.",
+                         f"Cho mình kết quả của {a} {op} {b}, không cần giải thích."])
     think = rng.choice([f"{a} {op} {b} = {value}. Người dùng chỉ cần con số.",
                         f"Kết quả là {value}; trả lời đúng một số, không viết thành câu."])
     return prompt, think, str(value)
@@ -68,7 +86,7 @@ def sort_json(rng):
     items = rng.sample(range(1, 60), rng.randint(3, 5))
     order, key = rng.choice([("ascending", False), ("descending", True)])
     answer = json.dumps(sorted(items, reverse=key), separators=(",", ":"))
-    prompt = f"Sort {', '.join(map(str, items))} in {order} order. Return only a JSON array."
+    prompt = f"Put these numbers in {order} order and answer with a JSON list, nothing else: {', '.join(map(str, items))}"
     return prompt, f"Sorted {order}: {answer}. Output just the array.", answer
 
 
@@ -83,7 +101,8 @@ def extract_field(rng):
 
 def echo_word(rng):
     word = rng.choice(["OK", "STARTED", "ACK", "PASS", "FINISHED", "SYNCED"])
-    prompt = rng.choice([f"Reply with exactly: {word}", f"Say only the word {word}.", f"Trả lời đúng từ {word}, không thêm gì."])
+    prompt = rng.choice([f"Output the single word {word} and nothing more.", f"Say only the word {word}.",
+                         f"Trả lời đúng từ {word}, không thêm gì."])
     return prompt, f"Repeat {word} exactly, nothing else.", word
 
 
@@ -112,7 +131,7 @@ def python_print(rng):
                        "2 ** 5", '"hello"[-1]', 'len("")', "abs(-7)", "round(2.5)", '"x" * 3', "min(4, 1, 9)",
                        'sorted("cab")', "7 / 2", "int('12') + 1"])
     answer = run_print(expr)
-    prompt = f"Without running it, what does Python print for print({expr})? Return only the output."
+    prompt = f"In Python, print({expr}) shows what? Give just the printed text."
     return prompt, f"print({expr}) outputs {answer}. Give only that output.", answer
 
 
@@ -161,7 +180,7 @@ def build(families, per_family, rng, split):
             prompt, think, answer = family(rng)
             if norm(prompt) in seen:
                 continue
-            if norm(prompt) in {norm(p) for p in HELD_OUT_PROMPTS} or any(s in prompt for s in HELD_OUT_SNIPPETS):
+            if too_close_to_held_out(prompt) or any(s in prompt for s in HELD_OUT_SNIPPETS):
                 continue
             if family is not greeting and len(answer.split()) > 3:
                 raise RuntimeError(f"{family.__name__}: answer is not short: {answer!r}")

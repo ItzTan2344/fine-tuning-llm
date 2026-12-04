@@ -111,6 +111,12 @@ def encode_turn(row, tokenizer, max_length: int) -> dict:
     close_id = tokenizer.convert_tokens_to_ids(THINK_CLOSE)
     if supervised.count(close_id) != int(thinking) or supervised[-1] != tokenizer.convert_tokens_to_ids(END):
         raise ValueError("Wrong closing or end token in supervised labels")
+    # Per-row budget: short questions must close </think> within a few dozen tokens.
+    budget = row.get("max_reasoning_tokens")
+    if budget is not None and not thinking:
+        raise ValueError("max_reasoning_tokens is set on a turn without thinking")
+    if budget is not None and supervised.index(close_id) > budget:
+        raise ValueError(f"Reasoning uses {supervised.index(close_id)} tokens, over its budget of {budget}")
     return {"input_ids": ids, "attention_mask": [1] * len(ids), "labels": [-100] * len(prefix_ids) + supervised}
 
 
@@ -125,7 +131,12 @@ def main() -> None:
     parser.add_argument("--preflight", action="store_true", help="Render and check labels without loading model weights.")
     parser.add_argument("--gguf-name", help="Export a GGUF after training, e.g. qwen3.5-4b-agentic-v5.")
     parser.add_argument("--gguf-quant", default="q4_k_m", help="Unsloth quantization method for --gguf-name.")
+    parser.add_argument("--l2", type=float, default=0.0, help="Weight of the summed squared LoRA weights added to the loss.")
+    parser.add_argument("--l0", type=float, default=0.0, help="Weight of the mean open probability of hard-concrete gates on LoRA ranks.")
+    parser.add_argument("--l0-init-keep", type=float, default=0.9, help="Initial gate keep probability.")
     args = parser.parse_args()
+    if args.l2 < 0 or args.l0 < 0 or not 0 < args.l0_init_keep < 1:
+        parser.error("--l2 and --l0 must be >= 0 and --l0-init-keep must be in (0, 1)")
 
     if not args.preflight:
         from unsloth import FastModel
@@ -173,6 +184,7 @@ def main() -> None:
         "model": BASE, "revision": REVISION, "data": str(args.data) if args.data else "smoke fixtures",
         "template_sha256": hashlib.sha256(tokenizer.chat_template.encode()).hexdigest(),
         "turns_by_mode": counts, "max_input_tokens": max(len(s["input_ids"]) for s in samples),
+        "regularization": {"l2": args.l2, "l0": args.l0, "l0_init_keep": args.l0_init_keep if args.l0 else None},
         "validation_turns_by_mode": {mode: len(group) for mode, group in (validation or {}).items()},
         "input_tokens": sum(len(s["input_ids"]) for s in samples),
         "supervised_tokens_by_mode": {
@@ -203,6 +215,12 @@ def main() -> None:
         r=32, lora_alpha=32, lora_dropout=0, bias="none",
         use_gradient_checkpointing="unsloth", random_state=3407,
     )
+    gates = []
+    if args.l0:
+        from regularizers import attach_l0_gates, check_gates_used
+        gates = attach_l0_gates(model, args.l0_init_keep)
+        # Fused LoRA kernels can skip lora_A.forward; fail fast instead of training ungated.
+        check_gates_used(model, gates, torch.tensor([samples[0]["input_ids"][:64]], device=model.device))
     max_steps = args.max_steps if args.max_steps is not None else (-1 if args.data else 8)
 
     class StepTiming(TrainerCallback):
@@ -214,7 +232,49 @@ def main() -> None:
             torch.cuda.synchronize()
             print(f"step={state.global_step} step_seconds={perf_counter() - self.started:.2f}", flush=True)
 
-    trainer = Trainer(
+    from regularizers import fold_gates_into_adapter, gate_stats, l0_penalty, l2_penalty
+
+    class RegularizedTrainer(Trainer):
+        reg_logs: dict = {}
+
+        def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
+            if model.training:
+                for _, gate in gates:
+                    gate.resample()  # one noise draw per micro-batch, reused by checkpoint recompute
+            result = super().compute_loss(model, inputs, return_outputs=return_outputs, num_items_in_batch=num_items_in_batch)
+            if not model.training or not (args.l2 or args.l0):
+                return result  # eval loss stays comparable with v4
+            loss, outputs = result if return_outputs else (result, None)
+            penalty = 0.0
+            if args.l2:
+                l2 = l2_penalty(model)
+                penalty = penalty + args.l2 * l2
+                self.reg_logs = {**self.reg_logs, "l2_sum_sq": l2.item()}
+            if gates:
+                l0 = l0_penalty(gates)
+                penalty = penalty + args.l0 * l0
+                self.reg_logs = {**self.reg_logs, "l0_expected_open": l0.item()}
+            # Trainer divides the loss by accumulation steps only in this case; otherwise do it here,
+            # so each optimizer step adds exactly l2*R2 + l0*R0.
+            if self.model_accepts_loss_kwargs and num_items_in_batch is not None:
+                # The last step of an epoch can have fewer micro-batches; Trainer tracks the real count.
+                penalty = penalty / getattr(self, "current_gradient_accumulation_steps", self.args.gradient_accumulation_steps)
+            self.reg_logs = {**self.reg_logs, "reg_penalty": float(penalty)}
+            loss = loss + penalty
+            return (loss, outputs) if return_outputs else loss
+
+        def log(self, logs, *rest, **kwargs):
+            if "loss" in logs:
+                logs = {**logs, **self.reg_logs, **(gate_stats(gates) if gates else {})}
+            super().log(logs, *rest, **kwargs)
+
+        def save_model(self, output_dir=None, _internal_call=False):
+            super().save_model(output_dir, _internal_call)
+            if gates and self.args.should_save:
+                # shortcut: gates are not checkpointed, so resuming an L0 run restarts its gates; rerun instead.
+                fold_gates_into_adapter(Path(output_dir or self.args.output_dir), gates)
+
+    trainer = RegularizedTrainer(
         model=model, processing_class=tokenizer, train_dataset=samples, data_collator=default_data_collator,
         eval_dataset=validation,
         callbacks=[] if args.data else [StepTiming()],
@@ -240,6 +300,10 @@ def main() -> None:
     versions = {p.split("==")[0].lower(): p.split("==")[1] for p in packages}
     manifest["packages"] = {k: versions.get(k) for k in ("unsloth", "unsloth_zoo", "torch", "transformers", "peft", "trl")}
     if args.gguf_name:
+        if gates:
+            from regularizers import fold_gates_into_model
+            fold_gates_into_model(model, gates)  # the merge reads lora_A directly, so bake the gates in first
+            gates = []
         gguf_dir = args.out_dir / "gguf"
         model.save_pretrained_gguf(str(gguf_dir), tokenizer, quantization_method=args.gguf_quant)
         gguf = finalize_gguf([gguf_dir, args.out_dir / "gguf_gguf"], args.gguf_name, args.gguf_quant)

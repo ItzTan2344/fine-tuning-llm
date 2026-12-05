@@ -179,11 +179,46 @@ TASKS = {
 }
 
 
+CMD_TIMEOUT = 60
+
+
+def sh(command: str, cwd: Path) -> subprocess.CompletedProcess:
+    """bash -c with a timeout that kills the whole tree: on Windows a killed bash leaves children holding the pipes."""
+    p = subprocess.Popen([BASH, "-c", command], cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        out, err = p.communicate(timeout=CMD_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        if sys.platform == "win32":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+        else:
+            p.kill()
+        out, err = p.communicate()
+        err += f"\nError: command timed out after {CMD_TIMEOUT}s and was killed."
+    return subprocess.CompletedProcess(p.args, p.returncode, out, err)
+
+
+def short_path(p: Path) -> str:
+    """8.3 form on Windows (C:\\Users\\DOMINH~1\\...): models mangle paths with spaces when they cd into them."""
+    if sys.platform != "win32":
+        return str(p)
+    import ctypes
+    buf = ctypes.create_unicode_buffer(1024)
+    return buf.value if ctypes.windll.kernel32.GetShortPathNameW(str(p), buf, 1024) else str(p)
+
+
+def resolve(repo: Path, path: str) -> Path:
+    """Relative paths are under repo; MSYS absolute paths (/tmp/..., /c/...) as printed by Git Bash `pwd` are converted."""
+    if sys.platform == "win32" and path.startswith("/"):
+        path = subprocess.run([str(Path(BASH).parent.parent / "usr" / "bin" / "cygpath.exe"), "-w", path],
+                              capture_output=True, text=True, check=True).stdout.strip()
+    return repo / path
+
+
 def run_tool(name: str, args: dict, repo: Path) -> str:
     try:
         if name == "grep_search":
             rx = re.compile(args["pattern"])
-            base = repo / args.get("path", ".")
+            base = resolve(repo, args.get("path", "."))
             skip = {".pytest_cache", "__pycache__", ".git", "target", "node_modules"}  # like ripgrep's defaults
             files = [base] if base.is_file() else sorted(p for p in base.rglob("*") if p.is_file() and not skip & set(p.relative_to(repo).parts)
                                                          and b"\0" not in p.read_bytes()[:8000])
@@ -191,11 +226,11 @@ def run_tool(name: str, args: dict, repo: Path) -> str:
                     for i, line in enumerate(f.read_text(errors="replace").splitlines(), 1) if rx.search(line)]
             return "\n".join(hits[:50]) or "No matches."
         if name == "read_file":
-            lines = (repo / args["path"]).read_text().splitlines()
+            lines = resolve(repo, args["path"]).read_text().splitlines()
             s, e = int(args.get("start_line") or 1), int(args.get("end_line") or len(lines))
             return "\n".join(f"{i}: {lines[i - 1]}" for i in range(max(s, 1), min(e, len(lines)) + 1)) or "(empty)"
         if name == "edit_file":
-            p = repo / args["path"]
+            p = resolve(repo, args["path"])
             text = p.read_text() if p.exists() else ""
             n = text.count(args["target"]) if args["target"] else (0 if text else 1)
             if n != 1:
@@ -206,12 +241,12 @@ def run_tool(name: str, args: dict, repo: Path) -> str:
                          newline="\n")
             return f"Updated {args['path']}."
         if name == "write_file":
-            p = repo / args["path"]
+            p = resolve(repo, args["path"])
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(args["content"], newline="\n")
             return f"Wrote {args['path']}."
         if name == "run_command":
-            r = subprocess.run([BASH, "-c", args["command"]], cwd=repo, capture_output=True, text=True, timeout=60)
+            r = sh(args["command"], repo)
             return (f"exit code {r.returncode}\n" + r.stdout + r.stderr)[-3000:]
         return f"Error: unknown tool {name}"
     except Exception as exc:  # tool errors go back to the model, as in a real harness
@@ -264,7 +299,9 @@ def run_task(model: str, tid: str, task: dict, seed: int, max_steps: int, max_to
     for rel, body in task["files"].items():
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         (repo / rel).write_text(body, newline="\n")
-    messages = ([{"role": "system", "content": harness.system}] if harness.system else []) + [
+    # The captured profile names a placeholder directory and model; give the real ones, as a live harness would.
+    system = harness.system and harness.system.replace(r"C:\projects\app", short_path(repo)).replace("qwen3.5-4b-agentic-v4", model)
+    messages = ([{"role": "system", "content": system}] if system else []) + [
         {"role": "user", "content": task["prompt"]}]
     trace, final, end, tokens, last_edit, last_check = [], "", "max_steps", 0, -1, -1
     t0 = time.time()
@@ -299,7 +336,7 @@ def run_task(model: str, tid: str, task: dict, seed: int, max_steps: int, max_to
 
     checks = {}
     if "check" in task:
-        r = subprocess.run([BASH, "-c", task["check"]], cwd=repo, capture_output=True, text=True, timeout=60)
+        r = sh(task["check"], repo)
         checks["check_passes"] = r.returncode == 0
     if "answer_re" in task:
         checks["answer_ok"] = bool(re.search(task["answer_re"], final))

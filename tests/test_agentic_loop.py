@@ -2,6 +2,7 @@ import hashlib
 import json
 import shutil
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -44,6 +45,27 @@ class AgenticLoopTest(unittest.TestCase):
             self.assertEqual(run_tool("write_file", {"path": "a/b/new.py", "content": "x = 1\ny = 2\n"}, Path(tmp)),
                              "Wrote a/b/new.py.")
             self.assertEqual(Path(tmp, "a", "b", "new.py").read_bytes(), b"x = 1\ny = 2\n")
+
+    def test_absolute_path_from_pwd(self):
+        # Models trained in real harnesses pass absolute paths; on Windows `pwd` prints the MSYS form (/tmp/...).
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "a.py").write_text("x = 1\n", newline="\n")
+            pwd = run_tool("run_command", {"command": "pwd"}, Path(tmp)).splitlines()[1]
+            self.assertEqual(run_tool("read_file", {"path": f"{pwd}/a.py"}, Path(tmp)), "1: x = 1")
+            self.assertEqual(run_tool("read_file", {"path": str(Path(tmp, "a.py"))}, Path(tmp)), "1: x = 1")
+
+    def test_command_timeout_kills_children(self):
+        # On Windows a timed-out bash leaves its python child holding the pipe, which hung the run (2026-12-05).
+        import evals.agentic_loop as loop
+        old, loop.CMD_TIMEOUT = loop.CMD_TIMEOUT, 2
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                t0 = time.time()
+                out = run_tool("run_command", {"command": "python -c 'import time; time.sleep(30)'"}, Path(tmp))
+                self.assertLess(time.time() - t0, 15)
+                self.assertIn("timed out", out)
+        finally:
+            loop.CMD_TIMEOUT = old
 
     def test_grep_skips_build_dirs_and_binaries(self):
         with tempfile.TemporaryDirectory() as tmp:

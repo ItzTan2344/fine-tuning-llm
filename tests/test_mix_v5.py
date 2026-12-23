@@ -69,3 +69,19 @@ class MixTest(unittest.TestCase):
 
     def test_clean_rows_pass(self):
         self.assertEqual(mix.leakage_errors([row("a")], [row("b")]), [])
+
+    def test_downsample_stratified(self):
+        rows = [
+            {**row(f"f{i % 4}", mode=mode), "source": {"profile": prof, "failure": fail}}
+            for i in range(24)
+            for prof in ("eval", "opencode")
+            for fail in ("missing_path", "edit_mismatch")
+            for mode in ("kept", "dropped")
+        ]
+        capped = mix.downsample_stratified(rows, cap=16, seed=42)
+        self.assertEqual(len(capped), 16)
+        self.assertEqual(capped, mix.downsample_stratified(rows, cap=16, seed=42))
+        self.assertEqual({r["source"]["profile"] for r in capped}, {"eval", "opencode"})
+        self.assertEqual({r["source"]["failure"] for r in capped}, {"missing_path", "edit_mismatch"})
+        self.assertEqual({r["mode"] for r in capped}, {"kept", "dropped"})
+        self.assertEqual(len(mix.downsample_stratified(rows, cap=0)), len(rows))

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import random
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -112,10 +113,44 @@ def manifest(train: list[dict], val: list[dict], tokenizer, max_length: int) -> 
     return result
 
 
+def downsample_stratified(rows: list[dict], cap: int, seed: int = 3407) -> list[dict]:
+    """Deterministically cap rows while balancing (profile, failure, mode) and spreading across families."""
+    if cap <= 0 or len(rows) <= cap:
+        return list(rows)
+    rng = random.Random(seed)
+    buckets: dict[tuple, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        src = row.get("source", {})
+        bucket_key = (src.get("profile") or "", src.get("failure") or "", row.get("mode") or "")
+        fam_key = row.get("family") or row.get("task_id") or ""
+        buckets[bucket_key][fam_key].append(row)
+    queues: list[list[dict]] = []
+    for bucket_key in sorted(buckets):
+        fams = buckets[bucket_key]
+        fam_keys = sorted(fams)
+        rng.shuffle(fam_keys)
+        for fk in fam_keys:
+            rng.shuffle(fams[fk])
+        ordered = []
+        while any(fams[fk] for fk in fam_keys):
+            for fk in fam_keys:
+                if fams[fk]:
+                    ordered.append(fams[fk].pop())
+        queues.append(ordered)
+    selected: list[dict] = []
+    while len(selected) < cap and any(queues):
+        for q in queues:
+            if q and len(selected) < cap:
+                selected.append(q.pop(0))
+    return selected
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--v4-dir", type=Path, default=Path("data/processed_v4_expanded"))
     parser.add_argument("--recovery-dir", type=Path, default=Path("data/processed_v5_recovery"))
+    parser.add_argument("--recovery-cap", type=int, default=0, help="If >0, stratified-cap train recovery turns.")
+    parser.add_argument("--seed", type=int, default=3407)
     parser.add_argument("--first-response", type=Path, default=Path("data/processed_v5/first_response_pilot.jsonl"))
     parser.add_argument("--thinking-shard", type=Path, help="Folder with train.jsonl/val.jsonl from the thinking work.")
     parser.add_argument("--teacher-shard", type=Path, help="Folder with train.jsonl/val.jsonl from teacher runs.")
@@ -127,7 +162,10 @@ def main() -> None:
     for split in splits:
         for row in load_jsonl(args.v4_dir / f"{split}.jsonl"):
             splits[split].append({**row, "source": row.get("source", {"kind": "v4_replay"})})
-        splits[split] += load_jsonl(args.recovery_dir / f"{split}.jsonl")
+        recovery = load_jsonl(args.recovery_dir / f"{split}.jsonl")
+        if split == "train" and args.recovery_cap > 0:
+            recovery = downsample_stratified(recovery, args.recovery_cap, seed=args.seed)
+        splits[split] += recovery
         for shard in (args.thinking_shard, args.teacher_shard):
             if shard and (shard / f"{split}.jsonl").exists():
                 splits[split] += load_jsonl(shard / f"{split}.jsonl")

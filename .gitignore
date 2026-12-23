@@ -13,6 +13,7 @@ out/
 # Built datasets: rebuild with the data/build_*.py scripts
 data/processed*/
 
-# Personal agent memory
+# Personal agent memory and local MCP config
 .remember/
 .claude/settings.local.json
+.mcp.json

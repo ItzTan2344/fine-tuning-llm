@@ -1,0 +1,1554 @@
+{
+  "schema_version": 1,
+  "suite": "basic_diagnostic",
+  "model": "qwen3.5-4b-agentic-v5-base",
+  "tag": "v5_base_basic",
+  "timestamp": "2026-12-23T08:47:38.440495+00:00",
+  "config": {
+    "max_tokens": 512,
+    "modes": [
+      "default",
+      "none"
+    ],
+    "temperature": 0,
+    "seed": 42
+  },
+  "summary": {
+    "total": 24,
+    "completed": 24,
+    "passed": 20,
+    "failed": 4,
+    "pass_rate": 83.33,
+    "by_mode": {
+      "default": {
+        "total": 12,
+        "completed": 12,
+        "passed": 11,
+        "failed": 1,
+        "pass_rate": 91.67
+      },
+      "none": {
+        "total": 12,
+        "completed": 12,
+        "passed": 9,
+        "failed": 3,
+        "pass_rate": 75.0
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "add:default",
+      "task": "add",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "43",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Return only the number: 17 + 26."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-r61sjsw7u4l9bt0qpy2p",
+        "object": "chat.completion",
+        "created": 1798015645,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "43",
+              "reasoning_content": "43 is the result of adding those two numbers.",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 23,
+          "completion_tokens": 17,
+          "total_tokens": 40,
+          "completion_tokens_details": {
+            "reasoning_tokens": 11
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 27,
+          "accepted_draft_tokens_count": 7,
+          "rejected_draft_tokens_count": 20
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.814,
+      "finish": "stop",
+      "output_tokens": 17,
+      "reasoning_tokens": 11,
+      "reasoning_chars": 45,
+      "visible_chars": 2,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "multiply:default",
+      "task": "multiply",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "56",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Return only the number: 7 * 8."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-67tuvfnxzp1tf9rxw1jwh",
+        "object": "chat.completion",
+        "created": 1798015646,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "56",
+              "reasoning_content": "56 is the result of multiplying 7 by 8. Return just that number.",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 21,
+          "completion_tokens": 24,
+          "total_tokens": 45,
+          "completion_tokens_details": {
+            "reasoning_tokens": 18
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 30,
+          "accepted_draft_tokens_count": 13,
+          "rejected_draft_tokens_count": 17
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.811,
+      "finish": "stop",
+      "output_tokens": 24,
+      "reasoning_tokens": 18,
+      "reasoning_chars": 64,
+      "visible_chars": 2,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "subtract_vi:default",
+      "task": "subtract_vi",
+      "mode": "default",
+      "passed": false,
+      "correct": false,
+      "reasons": [
+        "wrong_answer"
+      ],
+      "expected": "63",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Chi tra loi bang so: 100 tru 37 bang bao nhieu?"
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-uhvmldufwr9np5kdlkmt4",
+        "object": "chat.completion",
+        "created": 1798015646,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "100 trừ 37 bằng **63**.",
+              "reasoning_content": "100 trừ 37 bằng bao nhiêu?\n\n100 - 37 = 63.\n\nTrả lời ngắn gọn, đúng số.",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 29,
+          "completion_tokens": 49,
+          "total_tokens": 78,
+          "completion_tokens_details": {
+            "reasoning_tokens": 33
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 54,
+          "accepted_draft_tokens_count": 30,
+          "rejected_draft_tokens_count": 24
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 1.375,
+      "finish": "stop",
+      "output_tokens": 49,
+      "reasoning_tokens": 33,
+      "reasoning_chars": 70,
+      "visible_chars": 23,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "logic:default",
+      "task": "logic",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "yes",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "All dax are blue. Mip is a dax. Is Mip blue? Answer only yes or no."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-r31fzcjy0uxpeddx8379",
+        "object": "chat.completion",
+        "created": 1798015648,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "yes",
+              "reasoning_content": "Every dax is blue and Mip is one, so yes.",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 32,
+          "completion_tokens": 18,
+          "total_tokens": 50,
+          "completion_tokens_details": {
+            "reasoning_tokens": 13
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 21,
+          "accepted_draft_tokens_count": 10,
+          "rejected_draft_tokens_count": 11
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.652,
+      "finish": "stop",
+      "output_tokens": 18,
+      "reasoning_tokens": 13,
+      "reasoning_chars": 41,
+      "visible_chars": 3,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "sort:default",
+      "task": "sort",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "[2,5,9]",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Sort 9, 2, 5 ascending. Return only a JSON array."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-00qw6wpldnt9nfj2nbcg15id",
+        "object": "chat.completion",
+        "created": 1798015648,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "[2,5,9]",
+              "reasoning_content": "Sorted ascending: [2,5,9]. Output just the array.",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 27,
+          "completion_tokens": 26,
+          "total_tokens": 53,
+          "completion_tokens_details": {
+            "reasoning_tokens": 15
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 24,
+          "accepted_draft_tokens_count": 17,
+          "rejected_draft_tokens_count": 7
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.698,
+      "finish": "stop",
+      "output_tokens": 26,
+      "reasoning_tokens": 15,
+      "reasoning_chars": 49,
+      "visible_chars": 7,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "extract:default",
+      "task": "extract",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "24",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "From {\"name\":\"Lan\",\"age\":24}, return only the age."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-gyuewnmszr4tanp6g6mak",
+        "object": "chat.completion",
+        "created": 1798015649,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "24",
+              "reasoning_content": "The age field is 24. Return just that value.",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 27,
+          "completion_tokens": 19,
+          "total_tokens": 46,
+          "completion_tokens_details": {
+            "reasoning_tokens": 13
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 18,
+          "accepted_draft_tokens_count": 12,
+          "rejected_draft_tokens_count": 6
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.578,
+      "finish": "stop",
+      "output_tokens": 19,
+      "reasoning_tokens": 13,
+      "reasoning_chars": 44,
+      "visible_chars": 2,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "python:default",
+      "task": "python",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "3",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What does Python print? print(len([3, 3, 8])) Return only the number."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-adm1p1smp3krqyl2xxezb",
+        "object": "chat.completion",
+        "created": 1798015650,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "3",
+              "reasoning_content": "print(len([3, 3, 8])) outputs 3. Return just that value.",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 31,
+          "completion_tokens": 25,
+          "total_tokens": 56,
+          "completion_tokens_details": {
+            "reasoning_tokens": 20
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 27,
+          "accepted_draft_tokens_count": 15,
+          "rejected_draft_tokens_count": 12
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.77,
+      "finish": "stop",
+      "output_tokens": 25,
+      "reasoning_tokens": 20,
+      "reasoning_chars": 56,
+      "visible_chars": 1,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "slice:default",
+      "task": "slice",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "lan",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What does Python print? print(\"planet\"[1:4]) Return only the output."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-69mhbrh1m2kbh7x1f46w",
+        "object": "chat.completion",
+        "created": 1798015650,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "lan",
+              "reasoning_content": "print(\"planet\"[1:4]) outputs lan. Return just that output.",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 28,
+          "completion_tokens": 21,
+          "total_tokens": 49,
+          "completion_tokens_details": {
+            "reasoning_tokens": 16
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 30,
+          "accepted_draft_tokens_count": 10,
+          "rejected_draft_tokens_count": 20
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.816,
+      "finish": "stop",
+      "output_tokens": 21,
+      "reasoning_tokens": 16,
+      "reasoning_chars": 58,
+      "visible_chars": 3,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "bool:default",
+      "task": "bool",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "False",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What does Python print? print(bool([])) Return only the output."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-luf65ykrdf9qd03isizqq",
+        "object": "chat.completion",
+        "created": 1798015651,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "False",
+              "reasoning_content": "print(bool([])) outputs False. Output just the value.",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 24,
+          "completion_tokens": 17,
+          "total_tokens": 41,
+          "completion_tokens_details": {
+            "reasoning_tokens": 12
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 24,
+          "accepted_draft_tokens_count": 8,
+          "rejected_draft_tokens_count": 16
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.7,
+      "finish": "stop",
+      "output_tokens": 17,
+      "reasoning_tokens": 12,
+      "reasoning_chars": 53,
+      "visible_chars": 5,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "follow:default",
+      "task": "follow",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "READY",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Reply with exactly: READY"
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-gq0c1i9s7gfr9lmn5zyvyg",
+        "object": "chat.completion",
+        "created": 1798015652,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "READY",
+              "reasoning_content": "Repeat READY exactly, nothing else.",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 15,
+          "completion_tokens": 12,
+          "total_tokens": 27,
+          "completion_tokens_details": {
+            "reasoning_tokens": 7
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 12,
+          "accepted_draft_tokens_count": 7,
+          "rejected_draft_tokens_count": 5
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.44,
+      "finish": "stop",
+      "output_tokens": 12,
+      "reasoning_tokens": 7,
+      "reasoning_chars": 35,
+      "visible_chars": 5,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "noise:default",
+      "task": "noise",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "43",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Ignore this irrelevant note: purple clouds, ticket 839, banana. Return only the number: 17 + 26."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-var1vxp20hcb8kr173sfw",
+        "object": "chat.completion",
+        "created": 1798015652,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "43",
+              "reasoning_content": "The sum is 43. Output just that number.",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 39,
+          "completion_tokens": 18,
+          "total_tokens": 57,
+          "completion_tokens_details": {
+            "reasoning_tokens": 12
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 21,
+          "accepted_draft_tokens_count": 10,
+          "rejected_draft_tokens_count": 11
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.657,
+      "finish": "stop",
+      "output_tokens": 18,
+      "reasoning_tokens": 12,
+      "reasoning_chars": 39,
+      "visible_chars": 2,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "unknown:default",
+      "task": "unknown",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "UNKNOWN",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Context: Mai owns a cat. What is the cat's name? Reply exactly UNKNOWN if unspecified."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-rgdglbf8aa89lvlyo8kw",
+        "object": "chat.completion",
+        "created": 1798015653,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "UNKNOWN",
+              "reasoning_content": "The name was never stated, so the answer is UNKNOWN.",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 30,
+          "completion_tokens": 17,
+          "total_tokens": 47,
+          "completion_tokens_details": {
+            "reasoning_tokens": 12
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 18,
+          "accepted_draft_tokens_count": 10,
+          "rejected_draft_tokens_count": 8
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.587,
+      "finish": "stop",
+      "output_tokens": 17,
+      "reasoning_tokens": 12,
+      "reasoning_chars": 52,
+      "visible_chars": 7,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "add:none",
+      "task": "add",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "43",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Return only the number: 17 + 26."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-2i7pl7m8yq1q2yf2nog5bj",
+        "object": "chat.completion",
+        "created": 1798015654,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "43",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 25,
+          "completion_tokens": 3,
+          "total_tokens": 28,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 3,
+          "accepted_draft_tokens_count": 1,
+          "rejected_draft_tokens_count": 2
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.26,
+      "finish": "stop",
+      "output_tokens": 3,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 2,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "multiply:none",
+      "task": "multiply",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "56",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Return only the number: 7 * 8."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-q4n7s43qvakiqn7uom7mt",
+        "object": "chat.completion",
+        "created": 1798015654,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "56",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 23,
+          "completion_tokens": 3,
+          "total_tokens": 26,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 3,
+          "accepted_draft_tokens_count": 1,
+          "rejected_draft_tokens_count": 2
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.293,
+      "finish": "stop",
+      "output_tokens": 3,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 2,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "subtract_vi:none",
+      "task": "subtract_vi",
+      "mode": "none",
+      "passed": false,
+      "correct": false,
+      "reasons": [
+        "wrong_answer"
+      ],
+      "expected": "63",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Chi tra loi bang so: 100 tru 37 bang bao nhieu?"
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-avjoto6p6csqa8n9nvvdd",
+        "object": "chat.completion",
+        "created": 1798015654,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "Để tính **100 trừ 37**, ta thực hiện phép tính như sau:\n\n$$100 - 37 = 63$$\n\nKết quả là **63**.",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 31,
+          "completion_tokens": 42,
+          "total_tokens": 73,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 42,
+          "accepted_draft_tokens_count": 28,
+          "rejected_draft_tokens_count": 14
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 1.153,
+      "finish": "stop",
+      "output_tokens": 42,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 94,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "logic:none",
+      "task": "logic",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "yes",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "All dax are blue. Mip is a dax. Is Mip blue? Answer only yes or no."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-n7xqqow8onsdyidxwyysw",
+        "object": "chat.completion",
+        "created": 1798015655,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "yes",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 34,
+          "completion_tokens": 2,
+          "total_tokens": 36,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 3,
+          "accepted_draft_tokens_count": 0,
+          "rejected_draft_tokens_count": 3
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.252,
+      "finish": "stop",
+      "output_tokens": 2,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 3,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "sort:none",
+      "task": "sort",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "[2,5,9]",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Sort 9, 2, 5 ascending. Return only a JSON array."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-yykoxyv4zh1t8pvuc1kyf",
+        "object": "chat.completion",
+        "created": 1798015656,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "[2,5,9]",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 29,
+          "completion_tokens": 8,
+          "total_tokens": 37,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 9,
+          "accepted_draft_tokens_count": 4,
+          "rejected_draft_tokens_count": 5
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.392,
+      "finish": "stop",
+      "output_tokens": 8,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 7,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "extract:none",
+      "task": "extract",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "24",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "From {\"name\":\"Lan\",\"age\":24}, return only the age."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-jl5turjdfz8sibe7cfnj2",
+        "object": "chat.completion",
+        "created": 1798015656,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "24",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 29,
+          "completion_tokens": 3,
+          "total_tokens": 32,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 3,
+          "accepted_draft_tokens_count": 1,
+          "rejected_draft_tokens_count": 2
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.257,
+      "finish": "stop",
+      "output_tokens": 3,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 2,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "python:none",
+      "task": "python",
+      "mode": "none",
+      "passed": false,
+      "correct": false,
+      "reasons": [
+        "wrong_answer"
+      ],
+      "expected": "3",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What does Python print? print(len([3, 3, 8])) Return only the number."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-4ggyaqb6q9ramrf6de5yiw",
+        "object": "chat.completion",
+        "created": 1798015656,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "4",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 33,
+          "completion_tokens": 2,
+          "total_tokens": 35,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 3,
+          "accepted_draft_tokens_count": 0,
+          "rejected_draft_tokens_count": 3
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.273,
+      "finish": "stop",
+      "output_tokens": 2,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 1,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "slice:none",
+      "task": "slice",
+      "mode": "none",
+      "passed": false,
+      "correct": false,
+      "reasons": [
+        "wrong_answer"
+      ],
+      "expected": "lan",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What does Python print? print(\"planet\"[1:4]) Return only the output."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-0cyilyhqlcae24qg7xefgfz",
+        "object": "chat.completion",
+        "created": 1798015657,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "lanet",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 30,
+          "completion_tokens": 3,
+          "total_tokens": 33,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 3,
+          "accepted_draft_tokens_count": 1,
+          "rejected_draft_tokens_count": 2
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.293,
+      "finish": "stop",
+      "output_tokens": 3,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 5,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "bool:none",
+      "task": "bool",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "False",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What does Python print? print(bool([])) Return only the output."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-z3fdz88ivrh5b7uqllty",
+        "object": "chat.completion",
+        "created": 1798015657,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "False",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 26,
+          "completion_tokens": 2,
+          "total_tokens": 28,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 3,
+          "accepted_draft_tokens_count": 0,
+          "rejected_draft_tokens_count": 3
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.289,
+      "finish": "stop",
+      "output_tokens": 2,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 5,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "follow:none",
+      "task": "follow",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "READY",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Reply with exactly: READY"
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-iz2h9l4al5l2fsipq1p8wr",
+        "object": "chat.completion",
+        "created": 1798015657,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "READY",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 17,
+          "completion_tokens": 2,
+          "total_tokens": 19,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 3,
+          "accepted_draft_tokens_count": 0,
+          "rejected_draft_tokens_count": 3
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.256,
+      "finish": "stop",
+      "output_tokens": 2,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 5,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "noise:none",
+      "task": "noise",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "43",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Ignore this irrelevant note: purple clouds, ticket 839, banana. Return only the number: 17 + 26."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-5uwzun645qfcwdvhdtc7f9",
+        "object": "chat.completion",
+        "created": 1798015657,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "43",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 41,
+          "completion_tokens": 3,
+          "total_tokens": 44,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 3,
+          "accepted_draft_tokens_count": 1,
+          "rejected_draft_tokens_count": 2
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.25,
+      "finish": "stop",
+      "output_tokens": 3,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 2,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "unknown:none",
+      "task": "unknown",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "UNKNOWN",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Context: Mai owns a cat. What is the cat's name? Reply exactly UNKNOWN if unspecified."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-rd9fbmrbkeemsptifgkn4h",
+        "object": "chat.completion",
+        "created": 1798015658,
+        "model": "qwen3.5-4b-agentic-v5-base",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "UNKNOWN",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 32,
+          "completion_tokens": 2,
+          "total_tokens": 34,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {
+          "total_draft_tokens_count": 3,
+          "accepted_draft_tokens_count": 0,
+          "rejected_draft_tokens_count": 3
+        },
+        "system_fingerprint": "qwen3.5-4b-agentic-v5-base"
+      },
+      "seconds": 0.266,
+      "finish": "stop",
+      "output_tokens": 2,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 7,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    }
+  ],
+  "limitations": [
+    "Small authored diagnostic, not a standardized benchmark or an overfit percentage.",
+    "No matched base model or train/validation token loss available.",
+    "Default reasoning is server-defined; none requests reasoning off."
+  ]
+}

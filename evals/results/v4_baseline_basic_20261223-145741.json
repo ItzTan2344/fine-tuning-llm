@@ -1,0 +1,1462 @@
+{
+  "schema_version": 1,
+  "suite": "basic_diagnostic",
+  "model": "qwen3.5-4b-agentic-v4",
+  "tag": "v4_baseline_basic",
+  "timestamp": "2026-12-23T08:01:07.073217+00:00",
+  "config": {
+    "max_tokens": 512,
+    "modes": [
+      "default",
+      "none"
+    ],
+    "temperature": 0,
+    "seed": 42
+  },
+  "summary": {
+    "total": 24,
+    "completed": 24,
+    "passed": 19,
+    "failed": 5,
+    "pass_rate": 79.17,
+    "by_mode": {
+      "default": {
+        "total": 12,
+        "completed": 12,
+        "passed": 10,
+        "failed": 2,
+        "pass_rate": 83.33
+      },
+      "none": {
+        "total": 12,
+        "completed": 12,
+        "passed": 9,
+        "failed": 3,
+        "pass_rate": 75.0
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "add:default",
+      "task": "add",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "43",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Return only the number: 17 + 26."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-dyggeyprur51pp3de84u7k",
+        "object": "chat.completion",
+        "created": 1798012765,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "43",
+              "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:** The user wants me to return *only* the result of the calculation \"17 + 26\". The constraint is \"Return only the number\".\n\n2.  **Perform Calculation:** $17 + 26 = 43$.\n\n3.  **Format Output:** The user specified \"Return only the number\". This means no text, no explanation, just the result.\n\n4.  **Final Check:** Does \"43\" meet the criteria? Yes.\n\n5.  **Construct Output:** 43.cw",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 23,
+          "completion_tokens": 131,
+          "total_tokens": 154,
+          "completion_tokens_details": {
+            "reasoning_tokens": 125
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 3.797,
+      "finish": "stop",
+      "output_tokens": 131,
+      "reasoning_tokens": 125,
+      "reasoning_chars": 424,
+      "visible_chars": 2,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "multiply:default",
+      "task": "multiply",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "56",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Return only the number: 7 * 8."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-21u102j7j4h98m4uf1pje",
+        "object": "chat.completion",
+        "created": 1798012769,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "56",
+              "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:** The user wants me to return the result of a specific calculation (\"7 * 8\") and explicitly requested \"Only the number\".\n\n2.  **Perform Calculation:** $7 \\times 8 = 56$.\n\n3.  **Format Output:** The constraint is \"Return only the number\". This means no text, no explanations, just the result.\n\n4.  **Final Output Generation:** 56.cw",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 21,
+          "completion_tokens": 107,
+          "total_tokens": 128,
+          "completion_tokens_details": {
+            "reasoning_tokens": 101
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 3.105,
+      "finish": "stop",
+      "output_tokens": 107,
+      "reasoning_tokens": 101,
+      "reasoning_chars": 377,
+      "visible_chars": 2,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "subtract_vi:default",
+      "task": "subtract_vi",
+      "mode": "default",
+      "passed": false,
+      "correct": false,
+      "reasons": [
+        "finish:length",
+        "wrong_answer"
+      ],
+      "expected": "63",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Chi tra loi bang so: 100 tru 37 bang bao nhieu?"
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-ofa11kbdb99qboyxsobih",
+        "object": "chat.completion",
+        "created": 1798012772,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "",
+              "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Language: Vietnamese.\n    *   Question: \"Chi tra loi bang so: 100 tru 37 bang bao nhieu?\" (Which is the correct answer for the calculation: 100 minus 37 equals how much?)\n    *   Task: Calculate $100 - 37$.\n\n2.  **Perform the Calculation:**\n    *   $100 - 37$\n    *   Method 1: Borrowing (Subtraction)\n        *   $100 - 30 = 70$\n        *   $70 - 7 = 63$\n    *   Method 2: Counting up from 37 to 100\n        *   $37 + 4 = 41$ (to reach 40) -> No, simpler way.\n        *   $100 - 37 = 63$.\n    *   Method 3: Standard algorithm\n        *   $10 - 7 = 3$ (ones place)\n        *   $9 - 3 = 6$ (tens place, after borrowing from hundreds)\n        *   Result: 63.\n\n3.  **Formulate the Answer:**\n    *   The user is asking for the result of a simple arithmetic operation.\n    *   Answer should be clear and direct in Vietnamese.\n    *   \"100 trừ 37 bằng 63.\" (100 minus 37 equals 63.)\n\n4.  **Review the Question Phrasing:**\n    *   \"Chi tra loi bang so\" seems to contain a typo or dialectal variation. It likely means \"Kết quả là bao nhiêu?\" (What is the result?) or \"Câu trả lời bằng số:\" (The answer by number:). Given the context, it's asking for the numerical result of $100 - 37$.\n    *   Wait, looking closely at \"Chi tra loi bang so\". It might be a typo for \"Kết quả là bao nhiêu?\" or simply asking to solve the equation.\n    *   Actually, \"Chi tra loi\" is likely \"Kết quả là\" (Result is) with typos (\"Chi\" instead of \"K\", \"tra\" instead of \"et\"?).",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "length"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 29,
+          "completion_tokens": 512,
+          "total_tokens": 541,
+          "completion_tokens_details": {
+            "reasoning_tokens": 492
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 15.149,
+      "finish": "length",
+      "output_tokens": 512,
+      "reasoning_tokens": 492,
+      "reasoning_chars": 1502,
+      "visible_chars": 0,
+      "repeat_count_in_12_lines": 2,
+      "visible_complete_without_line_loop": false
+    },
+    {
+      "id": "logic:default",
+      "task": "logic",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "yes",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "All dax are blue. Mip is a dax. Is Mip blue? Answer only yes or no."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-l6gh7f4pyxcc28gzowncer",
+        "object": "chat.completion",
+        "created": 1798012788,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "yes",
+              "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Premise 1: All dax are blue.\n    *   Premise 2: Mip is a dax.\n    *   Question: Is Mip blue?\n    *   Constraint: Answer only yes or no.\n\n2.  **Evaluate the Logic:**\n    *   \"All dax are blue\" means if something is a dax, it must be blue. (Dax $\\rightarrow$ Blue)\n    *   \"Mip is a dax\" means Mip belongs to the set of dax. (Mip $\\in$ Dax)\n    *   Combining these: Since Mip is in the set of dax, and all members of that set are blue, Mip must be blue. (Modus Ponens / Syllogism).\n\n3.  **Formulate the Output:**\n    *   The logical conclusion is \"yes\".\n    *   The constraint requires only \"yes\" or \"no\".\n\n4.  **Final Decision:** yes.cw",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 32,
+          "completion_tokens": 229,
+          "total_tokens": 261,
+          "completion_tokens_details": {
+            "reasoning_tokens": 215
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 6.951,
+      "finish": "stop",
+      "output_tokens": 229,
+      "reasoning_tokens": 215,
+      "reasoning_chars": 691,
+      "visible_chars": 3,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "sort:default",
+      "task": "sort",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "[2,5,9]",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Sort 9, 2, 5 ascending. Return only a JSON array."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-95bok3up5tni2ab9auz3s",
+        "object": "chat.completion",
+        "created": 1798012794,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "[2, 5, 9]",
+              "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Input: A list of numbers `[9, 2, 5]`.\n    *   Task: Sort them in ascending order (smallest to largest).\n    *   Output Format: JSON array only.\n\n2.  **Perform the Sorting:**\n    *   Original: `9, 2, 5`\n    *   Compare: 2 is smallest, then 5, then 9.\n    *   Sorted: `2, 5, 9`\n\n3.  **Format the Output:**\n    *   The user requested \"only a JSON array\".\n    *   JSON representation of `[2, 5, 9]`.\n\n4.  **Final Verification:**\n    *   Is it sorted ascending? Yes (2 < 5 < 9).\n    *   Is it valid JSON? Yes (`[2, 5, 9]`).\n    *   Are there any extra words or explanations? No (must return only the array).\n\n5.  **Construct Output:** `[2, 5, 9]`",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 27,
+          "completion_tokens": 257,
+          "total_tokens": 284,
+          "completion_tokens_details": {
+            "reasoning_tokens": 233
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 7.302,
+      "finish": "stop",
+      "output_tokens": 257,
+      "reasoning_tokens": 233,
+      "reasoning_chars": 697,
+      "visible_chars": 9,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "extract:default",
+      "task": "extract",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "24",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "From {\"name\":\"Lan\",\"age\":24}, return only the age."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-su9a26gur0dx60z2nan4w",
+        "object": "chat.completion",
+        "created": 1798012802,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "24",
+              "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Input: `{\"name\":\"Lan\",\"age\":24}` (a JSON object).\n    *   Task: Return only the `age` value from this input.\n    *   Constraint: \"return only the age\".\n\n2.  **Identify the Target Value:**\n    *   The key is `\"age\"`.\n    *   The corresponding value is `24`.\n\n3.  **Format the Output:**\n    *   The user wants *only* the age.\n    *   Should it be a number, a string, or just the raw value? Usually, for JSON extraction tasks like this, returning the raw value (number) is best unless specified otherwise.\n    *   Avoid extra text, explanations, or markdown formatting that isn't necessary.\n\n4.  **Draft Output:** `24`\n\n5.  **Final Review:** Does this meet the constraint \"return only the age\"? Yes.\n\n6.  **Construct Final Response:** 24.cw",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 27,
+          "completion_tokens": 233,
+          "total_tokens": 260,
+          "completion_tokens_details": {
+            "reasoning_tokens": 219
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 6.63,
+      "finish": "stop",
+      "output_tokens": 233,
+      "reasoning_tokens": 219,
+      "reasoning_chars": 793,
+      "visible_chars": 2,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "python:default",
+      "task": "python",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "3",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What does Python print? print(len([3, 3, 8])) Return only the number."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-ahzcsi7zrus53653zwu4c",
+        "object": "chat.completion",
+        "created": 1798012808,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "3",
+              "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Input code: `print(len([3, 3, 8]))`\n    *   Task: Determine what Python prints when this code is executed.\n    *   Constraint: Return only the number.\n\n2.  **Execute the Code (Mental Simulation):**\n    *   `[3, 3, 8]`: This creates a list containing three integers: 3, 3, and 8.\n    *   `len(...)`: The built-in function `len()` calculates the length of an object (number of items).\n    *   For the list `[3, 3, 8]`, there are 3 elements. So, `len([3, 3, 8])` evaluates to `3`.\n    *   `print(...)`: The built-in function `print()` outputs the result to standard output followed by a newline (though usually, just the value is expected in this context).\n\n3.  **Determine the Output:**\n    *   The calculated length is 3.\n    *   `print(3)` outputs `3`.\n\n4.  **Format the Output:**\n    *   Constraint: \"Return only the number.\"\n    *   Result: `3`\n\n5.  **Final Verification:**\n    *   Does `[3, 3, 8]` have duplicates? Yes (two 3s). Does that affect length? No. Length is count of items.\n    *   Count = 1, 2, 3.\n    *   Output should be `3`.\n\n6.  **Construct Final Response:**\n    *   Just the number `3`.",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 31,
+          "completion_tokens": 370,
+          "total_tokens": 401,
+          "completion_tokens_details": {
+            "reasoning_tokens": 350
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 10.476,
+      "finish": "stop",
+      "output_tokens": 370,
+      "reasoning_tokens": 350,
+      "reasoning_chars": 1161,
+      "visible_chars": 1,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "slice:default",
+      "task": "slice",
+      "mode": "default",
+      "passed": false,
+      "correct": false,
+      "reasons": [
+        "finish:length",
+        "wrong_answer"
+      ],
+      "expected": "lan",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What does Python print? print(\"planet\"[1:4]) Return only the output."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-4qmc4m32p7evjwbzhtnko",
+        "object": "chat.completion",
+        "created": 1798012819,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "",
+              "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Input code: `print(\"planet\"[1:4])`\n    *   Task: Determine what Python prints for this input.\n    *   Constraint: \"Return only the output.\" (No explanations, no markdown formatting other than the raw text if necessary, but usually just the string).\n\n2.  **Analyze the Code:**\n    *   `\"planet\"` is a string literal.\n    *   `[1:4]` is slice notation for strings in Python.\n    *   Slice syntax `string[start:end]` extracts characters from index `start` up to (but not including) index `end`.\n    *   Indices are 0-based.\n    *   String: \"planet\"\n        *   Index 0: 'p'\n        *   Index 1: 'l'\n        *   Index 2: 'a'\n        *   Index 3: 'n'\n        *   Index 4: 'e'\n        *   Index 5: 't'\n    *   Slice `[1:4]` means start at index 1, stop before index 4.\n    *   Characters included: indices 1, 2, 3.\n    *   Character at 1: 'l'\n    *   Character at 2: 'a'\n    *   Character at 3: 'n'\n    *   Resulting substring: \"lan\"\n\n3.  **Determine the Output:**\n    *   The `print()` function outputs the result of the expression followed by a newline (usually).\n    *   The expression evaluates to `\"lan\"`.\n    *   So, Python prints `lan`.\n\n4.  **Format the Output:**\n    *   Constraint: \"Return only the output.\"\n    *   Should I include quotes? No, `print` outputs the content without surrounding quotes unless it's a string representation of something else (like `repr`). Here it's just printing the substring.\n    *   So the text is `lan`.\n\n5.  **Final Verification:**\n    *   Code: `print(\"planet\"[1:4])`\n    *   Execution: `\"planet\"` sliced from index 1 to 3 (exclusive of 4) -> \"lan\".\n    *   Print output: `lan`\n\n6",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "length"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 28,
+          "completion_tokens": 512,
+          "total_tokens": 540,
+          "completion_tokens_details": {
+            "reasoning_tokens": 483
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 14.423,
+      "finish": "length",
+      "output_tokens": 512,
+      "reasoning_tokens": 483,
+      "reasoning_chars": 1676,
+      "visible_chars": 0,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": false
+    },
+    {
+      "id": "bool:default",
+      "task": "bool",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "False",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What does Python print? print(bool([])) Return only the output."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-1dumip8nnixjbz6hpkbd9ov",
+        "object": "chat.completion",
+        "created": 1798012833,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "False",
+              "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Input code: `print(bool([]))`\n    *   Constraint: \"Return only the output.\"\n\n2.  **Execute the Code (Mental Simulation):**\n    *   The expression is `bool([])`.\n    *   In Python, an empty list `[]` evaluates to `False` in a boolean context.\n    *   Therefore, `bool([])` returns `False`.\n    *   The function `print()` takes this value and prints it to the standard output.\n    *   Output: `False`.\n\n3.  **Format the Output:**\n    *   The user requested \"Return only the output.\"\n    *   I should not include explanations, code blocks (unless they contain just the output), or markdown formatting that obscures the raw text if possible, but usually, a plain string is best for this constraint. However, since it's a chat interface, printing `False` directly is the goal.\n\n4.  **Final Verification:**\n    *   Does `bool([])` return `True` or `False`? It returns `False`.\n    *   What does `print()` output? The string representation of that value.\n    *   Result: `False`.\n\n5.  **Construct Final Response:**\n    *   `False`\n\n6.  **Refine based on \"Return only the output\":**\n    *   Avoid markdown code blocks like ```python ... ```.\n    *   Just the text.\n\n    Wait, usually when users ask this in a prompt engineering context, they want to see if I can execute it mentally and return just the result string.\n    Result: `False`\n\n    Let's double check Python behavior.\n    `bool([])` -> `False`.\n    `print(False)` -> prints `False`.\n\n    Okay, ready.cw",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 24,
+          "completion_tokens": 406,
+          "total_tokens": 430,
+          "completion_tokens_details": {
+            "reasoning_tokens": 383
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 11.479,
+      "finish": "stop",
+      "output_tokens": 406,
+      "reasoning_tokens": 383,
+      "reasoning_chars": 1511,
+      "visible_chars": 5,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "follow:default",
+      "task": "follow",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "READY",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Reply with exactly: READY"
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-0vuru0t8dd49isa3b0pg78l",
+        "object": "chat.completion",
+        "created": 1798012845,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "READY",
+              "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:** The user wants me to reply with exactly \"READY\".\n2.  **Check Constraints:** The instruction is explicit and strict (\"exactly\"). No additional text, explanations, or formatting should be included.\n3.  **Formulate Output:** The output must be the string \"READY\".\n4.  **Final Verification:** Does this match the constraint? Yes.\n\nOutput: READY",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 15,
+          "completion_tokens": 97,
+          "total_tokens": 112,
+          "completion_tokens_details": {
+            "reasoning_tokens": 89
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 2.81,
+      "finish": "stop",
+      "output_tokens": 97,
+      "reasoning_tokens": 89,
+      "reasoning_chars": 388,
+      "visible_chars": 5,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "noise:default",
+      "task": "noise",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "43",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Ignore this irrelevant note: purple clouds, ticket 839, banana. Return only the number: 17 + 26."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-cxyagyaq5qiv8z6tfibn3",
+        "object": "chat.completion",
+        "created": 1798012848,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "43",
+              "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Input: \"Ignore this irrelevant note: purple clouds, ticket 839, banana. Return only the number: 17 + 26.\"\n    *   Constraint 1: Ignore the irrelevant note (\"purple clouds, ticket 839, banana\").\n    *   Constraint 2: Return *only* the result of the calculation \"17 + 26\".\n\n2.  **Perform Calculation:**\n    *   $17 + 26 = 43$\n\n3.  **Format Output:**\n    *   The user explicitly requested \"Return only the number\".\n    *   Target output: `43`\n\n4.  **Final Verification:**\n    *   Did I ignore the note? Yes (mentally).\n    *   Is the calculation correct? $17 + 26 = 43$. Yes.\n    *   Is there any extra text? No.\n\n5.  **Construct Output:**\n    *   `43`",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 39,
+          "completion_tokens": 235,
+          "total_tokens": 274,
+          "completion_tokens_details": {
+            "reasoning_tokens": 219
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 6.694,
+      "finish": "stop",
+      "output_tokens": 235,
+      "reasoning_tokens": 219,
+      "reasoning_chars": 705,
+      "visible_chars": 2,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "unknown:default",
+      "task": "unknown",
+      "mode": "default",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "UNKNOWN",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Context: Mai owns a cat. What is the cat's name? Reply exactly UNKNOWN if unspecified."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512
+      },
+      "response": {
+        "id": "chatcmpl-6cv22l50b5r8yjqi7wdn",
+        "object": "chat.completion",
+        "created": 1798012854,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "UNKNOWN",
+              "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Context: \"Mai owns a cat.\"\n    *   Question: \"What is the cat's name?\"\n    *   Constraint: \"Reply exactly UNKNOWN if unspecified.\"\n\n2.  **Evaluate the Context:**\n    *   The provided text states that Mai owns a cat.\n    *   It does not provide any information about the cat's name.\n\n3.  **Determine the Answer:**\n    *   Since the name is not mentioned in the context, it is unspecified.\n    *   According to the constraint, I must reply \"UNKNOWN\".\n\n4.  **Format the Output:**\n    *   The instruction says \"Reply exactly UNKNOWN if unspecified.\"\n    *   Therefore, the output should be just the word \"UNKNOWN\".\n\n5.  **Final Check:**\n    *   Does the context contain the name? No.\n    *   Is the constraint met? Yes.\n    *   Is the reply exact? Yes.\n\n6.  **Construct Output:** UNKNOWN.cw",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 30,
+          "completion_tokens": 232,
+          "total_tokens": 262,
+          "completion_tokens_details": {
+            "reasoning_tokens": 215
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 6.64,
+      "finish": "stop",
+      "output_tokens": 232,
+      "reasoning_tokens": 215,
+      "reasoning_chars": 842,
+      "visible_chars": 7,
+      "repeat_count_in_12_lines": 1,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "add:none",
+      "task": "add",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "43",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Return only the number: 17 + 26."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-pkzi3n9e0x3mic96tkcth",
+        "object": "chat.completion",
+        "created": 1798012861,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "43",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 25,
+          "completion_tokens": 3,
+          "total_tokens": 28,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 0.193,
+      "finish": "stop",
+      "output_tokens": 3,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 2,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "multiply:none",
+      "task": "multiply",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "56",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Return only the number: 7 * 8."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-aw27v3b3czmk5oy1w41j",
+        "object": "chat.completion",
+        "created": 1798012861,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "56",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 23,
+          "completion_tokens": 3,
+          "total_tokens": 26,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 0.186,
+      "finish": "stop",
+      "output_tokens": 3,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 2,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "subtract_vi:none",
+      "task": "subtract_vi",
+      "mode": "none",
+      "passed": false,
+      "correct": false,
+      "reasons": [
+        "wrong_answer"
+      ],
+      "expected": "63",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Chi tra loi bang so: 100 tru 37 bang bao nhieu?"
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-li26rbdjsyveq5zvnskbb",
+        "object": "chat.completion",
+        "created": 1798012861,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "Để tính kết quả của phép trừ $100 - 37$, bạn có thể thực hiện như sau:\n\nBắt đầu từ hàng đơn vị, ta lấy $10$ trừ đi $7$ được $3$. Sau đó chuyển sang hàng chục, vì đã mượn $1$ nên số $10$ trở thành $9$, lấy $9$ trừ đi $3$ được $6$. Kết quả cuối cùng là **63**.\n\nVậy: $100 - 37 = \\mathbf{63}$.",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 31,
+          "completion_tokens": 115,
+          "total_tokens": 146,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 3.34,
+      "finish": "stop",
+      "output_tokens": 115,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 290,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "logic:none",
+      "task": "logic",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "yes",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "All dax are blue. Mip is a dax. Is Mip blue? Answer only yes or no."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-9vv76js14qoaxqm3tlee58",
+        "object": "chat.completion",
+        "created": 1798012865,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "Yes",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 34,
+          "completion_tokens": 2,
+          "total_tokens": 36,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 0.185,
+      "finish": "stop",
+      "output_tokens": 2,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 3,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "sort:none",
+      "task": "sort",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "[2,5,9]",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Sort 9, 2, 5 ascending. Return only a JSON array."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-sz8fh9arm3c27z87sfo5rj",
+        "object": "chat.completion",
+        "created": 1798012865,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "[2, 5, 9]",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 29,
+          "completion_tokens": 10,
+          "total_tokens": 39,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 0.41,
+      "finish": "stop",
+      "output_tokens": 10,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 9,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "extract:none",
+      "task": "extract",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "24",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "From {\"name\":\"Lan\",\"age\":24}, return only the age."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-3rncnhtt38wjdr0n6xm23d",
+        "object": "chat.completion",
+        "created": 1798012865,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "24",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 29,
+          "completion_tokens": 3,
+          "total_tokens": 32,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 0.194,
+      "finish": "stop",
+      "output_tokens": 3,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 2,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "python:none",
+      "task": "python",
+      "mode": "none",
+      "passed": false,
+      "correct": false,
+      "reasons": [
+        "wrong_answer"
+      ],
+      "expected": "3",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What does Python print? print(len([3, 3, 8])) Return only the number."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-69ipebwgm7wokwi24qsv",
+        "object": "chat.completion",
+        "created": 1798012865,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "4",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 33,
+          "completion_tokens": 2,
+          "total_tokens": 35,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 0.187,
+      "finish": "stop",
+      "output_tokens": 2,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 1,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "slice:none",
+      "task": "slice",
+      "mode": "none",
+      "passed": false,
+      "correct": false,
+      "reasons": [
+        "wrong_answer"
+      ],
+      "expected": "lan",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What does Python print? print(\"planet\"[1:4]) Return only the output."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-u6u4h2xcbcrue8j9a3nvt",
+        "object": "chat.completion",
+        "created": 1798012866,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "lanet",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 30,
+          "completion_tokens": 3,
+          "total_tokens": 33,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 0.209,
+      "finish": "stop",
+      "output_tokens": 3,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 5,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "bool:none",
+      "task": "bool",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "False",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What does Python print? print(bool([])) Return only the output."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-ixzksdazurm3icddtkcwe",
+        "object": "chat.completion",
+        "created": 1798012866,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "False",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 26,
+          "completion_tokens": 2,
+          "total_tokens": 28,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 0.176,
+      "finish": "stop",
+      "output_tokens": 2,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 5,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "follow:none",
+      "task": "follow",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "READY",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Reply with exactly: READY"
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-tcfz6xqyiafhrxjnalgnlh",
+        "object": "chat.completion",
+        "created": 1798012866,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "READY",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 17,
+          "completion_tokens": 2,
+          "total_tokens": 19,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 0.158,
+      "finish": "stop",
+      "output_tokens": 2,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 5,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "noise:none",
+      "task": "noise",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "43",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Ignore this irrelevant note: purple clouds, ticket 839, banana. Return only the number: 17 + 26."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-clnci5fmrv5lq7s4vprk5",
+        "object": "chat.completion",
+        "created": 1798012866,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "43",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 41,
+          "completion_tokens": 3,
+          "total_tokens": 44,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 0.21,
+      "finish": "stop",
+      "output_tokens": 3,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 2,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    },
+    {
+      "id": "unknown:none",
+      "task": "unknown",
+      "mode": "none",
+      "passed": true,
+      "correct": true,
+      "reasons": [],
+      "expected": "UNKNOWN",
+      "request": {
+        "model": "qwen3.5-4b-agentic-v4",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Context: Mai owns a cat. What is the cat's name? Reply exactly UNKNOWN if unspecified."
+          }
+        ],
+        "temperature": 0,
+        "seed": 42,
+        "max_tokens": 512,
+        "reasoning_effort": "none"
+      },
+      "response": {
+        "id": "chatcmpl-qovaffqmmqiodsrpeqlvi",
+        "object": "chat.completion",
+        "created": 1798012866,
+        "model": "qwen3.5-4b-agentic-v4",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "UNKNOWN",
+              "reasoning_content": "",
+              "tool_calls": []
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 32,
+          "completion_tokens": 2,
+          "total_tokens": 34,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "stats": {},
+        "system_fingerprint": "qwen3.5-4b-agentic-v4"
+      },
+      "seconds": 0.185,
+      "finish": "stop",
+      "output_tokens": 2,
+      "reasoning_tokens": 0,
+      "reasoning_chars": 0,
+      "visible_chars": 7,
+      "repeat_count_in_12_lines": 0,
+      "visible_complete_without_line_loop": true
+    }
+  ],
+  "limitations": [
+    "Small authored diagnostic, not a standardized benchmark or an overfit percentage.",
+    "No matched base model or train/validation token loss available.",
+    "Default reasoning is server-defined; none requests reasoning off."
+  ]
+}

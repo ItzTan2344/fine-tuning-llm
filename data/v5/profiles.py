@@ -8,8 +8,9 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 from data.schema import COMPACT_SYSTEM_PROMPT, CORE_TOOLS
 
 PROFILE_DIR = ROOT / "data" / "harness_profiles"
@@ -20,7 +21,7 @@ EVAL_SYSTEM = COMPACT_SYSTEM_PROMPT + "\nEnvironment: bash shell, cwd is the rep
 
 @dataclass
 class Action:
-    kind: str  # read, search, find, edit, run, answer
+    kind: str  # read, search, find, list, edit, run, answer
     args: dict = field(default_factory=dict)
     reason: str = ""
     supervise: bool = True
@@ -39,10 +40,13 @@ def load_profile(name: str, directory: Path = PROFILE_DIR) -> Profile:
         return Profile("eval", "repo", EVAL_SYSTEM, CORE_TOOLS)
     path = Path(directory) / f"{name}.json"
     if not path.exists():
-        raise FileNotFoundError(f"No {name} profile at {path}. Capture one with scripts/capture_harness_request.py "
+        raise FileNotFoundError(f"No {name} profile at {path}. Capture one with training/capture_harness.py "
                                 f"(proxy mode, then --extract --harness {name}).")
     data = json.loads(path.read_text(encoding="utf-8"))
     return Profile(name, data["version"], data["system"], data["tools"])
+
+
+LIST_COMMAND = "find . -maxdepth 3 -type f -not -path '*/.*' -not -path './node_modules/*'"
 
 
 def find_command(name: str) -> str:
@@ -56,6 +60,10 @@ def render_call(profile: str, action: Action) -> tuple[str, dict]:
         return {"eval": "read_file"}.get(profile, "read"), {"path": a["path"]}
     if kind == "run":
         return {"eval": "run_command", "opencode": "shell", "pi": "bash"}[profile], {"command": a["command"]}
+    if kind == "list":
+        if profile == "opencode":
+            return "glob", {"pattern": "**/*"}
+        return ("run_command" if profile == "eval" else "bash"), {"command": LIST_COMMAND}
     if kind == "find":
         if profile == "opencode":
             return "glob", {"pattern": f"**/{a['name']}"}
@@ -104,6 +112,8 @@ def to_eval_calls(profile: str, tool: str, arguments: dict) -> list[tuple[str, d
         return [("grep_search", {"pattern": pattern, **({"path": arguments["path"]} if arguments.get("path") else {})})]
     if tool == "glob":
         [pattern] = _need(arguments, "pattern")
+        if pattern == "**/*":
+            return [("run_command", {"command": LIST_COMMAND})]
         if pattern.startswith("**/") and "/" not in pattern[3:]:
             return [("run_command", {"command": find_command(pattern[3:])})]
         return [("run_command", {"command": f"find . -path {shlex.quote('./' + pattern)}"})]

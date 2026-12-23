@@ -6,7 +6,7 @@ from pathlib import Path
 
 from transformers import AutoTokenizer
 
-from scripts.train_qwen35_v4 import BASE, REVISION, encode_turn, finalize_gguf, installed_packages, smoke_turns
+from training.train_qwen35 import BASE, REVISION, encode_turn, finalize_gguf, installed_packages, smoke_turns
 
 
 class TurnLabelsTest(unittest.TestCase):

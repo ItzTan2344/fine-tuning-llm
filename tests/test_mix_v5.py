@@ -2,7 +2,7 @@ import hashlib
 import unittest
 from unittest import mock
 
-import data.mix_v5 as mix
+import data.v5.mix as mix
 from evals.agentic_loop import TASKS
 
 
@@ -85,3 +85,14 @@ class MixTest(unittest.TestCase):
         self.assertEqual({r["source"]["failure"] for r in capped}, {"missing_path", "edit_mismatch"})
         self.assertEqual({r["mode"] for r in capped}, {"kept", "dropped"})
         self.assertEqual(len(mix.downsample_stratified(rows, cap=0)), len(rows))
+
+    def test_duplicate_unchanged_read_rejected(self):
+        dup = row(history=[{"role": "user", "content": "x"}, call("read_file", path="a.py"),
+                           {"role": "tool", "content": "1: x = 1"}],
+                  target=call("read_file", path="a.py"))
+        self.assertTrue(mix.leakage_errors([dup], []))
+        after_edit = row(history=[{"role": "user", "content": "x"}, call("read_file", path="a.py"),
+                                  {"role": "tool", "content": "1: x = 1"}, call("edit_file", path="a.py", target="x = 1", replacement="x = 2"),
+                                  {"role": "tool", "content": "Updated a.py."}],
+                         target=call("read_file", path="a.py"))
+        self.assertEqual(mix.leakage_errors([after_edit], []), [])

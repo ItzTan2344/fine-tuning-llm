@@ -128,6 +128,8 @@ def main() -> None:
     parser.add_argument("--template", type=Path, help="Exact deployment template if different from the pinned base.")
     parser.add_argument("--max-length", type=int, default=4096)
     parser.add_argument("--max-steps", type=int)
+    parser.add_argument("--epochs", type=float, default=1.0, help="Number of training epochs (ignored if --max-steps is set).")
+    parser.add_argument("--lr", type=float, default=6e-5, help="Peak AdamW learning rate.")
     parser.add_argument("--preflight", action="store_true", help="Render and check labels without loading model weights.")
     parser.add_argument("--gguf-name", help="Export a GGUF after training, e.g. qwen3.5-4b-agentic-v5.")
     parser.add_argument("--gguf-quant", default="q4_k_m", help="Unsloth quantization method for --gguf-name.")
@@ -137,6 +139,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.l2 < 0 or args.l0 < 0 or not 0 < args.l0_init_keep < 1:
         parser.error("--l2 and --l0 must be >= 0 and --l0-init-keep must be in (0, 1)")
+    if args.epochs <= 0 or args.lr <= 0:
+        parser.error("--epochs and --lr must be > 0")
 
     if not args.preflight:
         from unsloth import FastModel
@@ -180,10 +184,16 @@ def main() -> None:
     counts = dict(Counter(row["mode"] for row in rows))
     if set(counts) != {"kept", "dropped", "direct"}:
         raise ValueError("Expected examples for all three modes")
+    grad_accum = 8 if args.data else 4
+    est_steps = args.max_steps if args.max_steps is not None else (
+        math.ceil(len(samples) / grad_accum * args.epochs) if args.data else 8
+    )
     manifest = {
         "model": BASE, "revision": REVISION, "data": str(args.data) if args.data else "smoke fixtures",
         "template_sha256": hashlib.sha256(tokenizer.chat_template.encode()).hexdigest(),
         "turns_by_mode": counts, "max_input_tokens": max(len(s["input_ids"]) for s in samples),
+        "training": {"epochs": args.epochs, "learning_rate": args.lr, "grad_accum": grad_accum,
+                     "estimated_optimizer_steps": est_steps},
         "regularization": {"l2": args.l2, "l0": args.l0, "l0_init_keep": args.l0_init_keep if args.l0 else None},
         "validation_turns_by_mode": {mode: len(group) for mode, group in (validation or {}).items()},
         "input_tokens": sum(len(s["input_ids"]) for s in samples),
@@ -245,6 +255,7 @@ def main() -> None:
             if not model.training or not (args.l2 or args.l0):
                 return result  # eval loss stays comparable with v4
             loss, outputs = result if return_outputs else (result, None)
+            self.reg_logs = {**self.reg_logs, "ce_loss": float(loss.detach())}
             penalty = 0.0
             if args.l2:
                 l2 = l2_penalty(model)
@@ -279,9 +290,9 @@ def main() -> None:
         eval_dataset=validation,
         callbacks=[] if args.data else [StepTiming()],
         args=TrainingArguments(
-            output_dir=str(args.out_dir), per_device_train_batch_size=1, gradient_accumulation_steps=8 if args.data else 4,
+            output_dir=str(args.out_dir), per_device_train_batch_size=1, gradient_accumulation_steps=grad_accum,
             per_device_eval_batch_size=1, prediction_loss_only=True,
-            bf16=True, learning_rate=6e-5, optim="adamw_torch", num_train_epochs=1,
+            bf16=True, learning_rate=args.lr, optim="adamw_torch", num_train_epochs=args.epochs,
             max_steps=max_steps, save_strategy="steps" if args.data else "no", save_steps=50,
             save_total_limit=3, logging_steps=1, logging_nan_inf_filter=False, warmup_steps=0.05, seed=3407, report_to="none",
         ),

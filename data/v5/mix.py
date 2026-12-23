@@ -10,9 +10,10 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-from data.build_v5_recovery import leaks
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from data.v5.build_recovery import has_duplicate_unchanged_read, leaks
 from evals.agentic_loop import TASKS
 
 # Held-out thinking-loop prompt from docs/v5_training_design.md; it must never appear in training data.
@@ -54,7 +55,7 @@ def _texts(row: dict) -> list[str]:
 
 
 def leakage_errors(train: list[dict], val: list[dict]) -> list[str]:
-    from scripts.train_qwen35_v4 import smoke_turns
+    from training.train_qwen35 import smoke_turns
     errors = []
     key = lambda r: r.get("family") or r["task_id"]
     for shared in sorted({key(r) for r in train} & {key(r) for r in val}):
@@ -80,11 +81,13 @@ def leakage_errors(train: list[dict], val: list[dict]) -> list[str]:
                     errors.append(f"{where} contains the private held-out prompt")
             if repeats_failed_call(row):
                 errors.append(f"{where} repeats the call that just failed")
+            if has_duplicate_unchanged_read(row):
+                errors.append(f"{where} re-reads an unchanged file already read in history")
     return errors
 
 
 def manifest(train: list[dict], val: list[dict], tokenizer, max_length: int) -> dict:
-    from scripts.train_qwen35_v4 import encode_turn
+    from training.train_qwen35 import encode_turn
     result, problems = {}, []
     for split, rows in (("train", train), ("val", val)):
         turns, tokens = defaultdict(Counter), defaultdict(Counter)
@@ -98,7 +101,8 @@ def manifest(train: list[dict], val: list[dict], tokenizer, max_length: int) -> 
             source = row.get("source", {})
             facets = {"cohort": cohort(row), "mode": row["mode"], "kind": source.get("kind"),
                       "profile": source.get("profile"), "language": source.get("language"),
-                      "layout": source.get("layout"), "failure": source.get("failure")}
+                      "layout": source.get("layout"), "failure": source.get("failure"),
+                      "prompt_style": source.get("prompt_style")}
             for facet, value in facets.items():
                 if value is not None:
                     turns[facet][value] += 1
@@ -153,6 +157,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=3407)
     parser.add_argument("--first-response", type=Path, default=Path("data/processed_v5/first_response_pilot.jsonl"))
     parser.add_argument("--thinking-shard", type=Path, help="Folder with train.jsonl/val.jsonl from the thinking work.")
+    parser.add_argument("--non-repair-shard", type=Path, help="Folder with train.jsonl/val.jsonl from build_v5_non_repair.py.")
     parser.add_argument("--teacher-shard", type=Path, help="Folder with train.jsonl/val.jsonl from teacher runs.")
     parser.add_argument("--out-dir", type=Path, default=Path("data/processed_v5"))
     parser.add_argument("--max-length", type=int, default=8192)
@@ -166,7 +171,7 @@ def main() -> None:
         if split == "train" and args.recovery_cap > 0:
             recovery = downsample_stratified(recovery, args.recovery_cap, seed=args.seed)
         splits[split] += recovery
-        for shard in (args.thinking_shard, args.teacher_shard):
+        for shard in (args.thinking_shard, args.non_repair_shard, args.teacher_shard):
             if shard and (shard / f"{split}.jsonl").exists():
                 splits[split] += load_jsonl(shard / f"{split}.jsonl")
     splits["train"] += load_jsonl(args.first_response)
@@ -175,7 +180,7 @@ def main() -> None:
     if errors:
         sys.exit("Refusing to write the mix:\n" + "\n".join(errors[:50]))
     from transformers import AutoTokenizer
-    from scripts.train_qwen35_v4 import BASE, REVISION
+    from training.train_qwen35 import BASE, REVISION
     tokenizer = AutoTokenizer.from_pretrained(BASE, revision=REVISION)
     try:
         summary = manifest(splits["train"], splits["val"], tokenizer, args.max_length)

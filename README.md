@@ -14,45 +14,75 @@ Fine-tune a ~4B model into a token-efficient local coding agent. Current base is
 ## Model history
 | Version | Base | Notes |
 |---|---|---|
-| v1, v2 | Gemma 3 4B | `docs/v3_training_notes.md` |
-| v3 | Qwen3.5-4B | Clean tool protocol, weak agent, thinking-mode loop. `docs/v3_benchmark_report.md` |
-| v4 | Qwen3.5-4B | Replayed, verified repair trajectories. `docs/v4_training_design.md`, `docs/v4_run.md` |
-| v5 | (planned) | `docs/v5_training_design.md` |
+| v1, v2 | Gemma 3 4B | `docs/v3/training_notes.md` |
+| v3 | Qwen3.5-4B | Clean tool protocol, weak agent, thinking-mode loop. `docs/v3/benchmark_report.md` |
+| v4 | Qwen3.5-4B | Replayed, verified repair trajectories. `docs/v4/training_design.md`, `docs/v4/run.md` |
+| v5 / v5.3 | Qwen3.5-4B | Recovery, non-repair, and multi-harness profiles. `docs/v5/training_design.md`, `docs/v5.3/README.md` |
 
 ## Layout
 ```
-data/        dataset builders (build_dataset.py = v1-v3, build_v4_*.py = v4) + schema.py
-             data/processed*/ is generated and git-ignored
-evals/       eval runners against LM Studio; tasks*.jsonl; results/ = committed JSON results
-scripts/     training scripts (run on the GPU host)
-tests/       unit tests for the v4 trainer's masking
-notebooks/   Colab SFT notebook (Gemma era)
-templates/   Gemma 3 chat template for LM Studio
-docs/        design notes, run books, reports per version
-out/         training outputs: adapters, GGUFs (git-ignored, multi-GB)
+data/
+  schema.py                 Core tool schema & compact system prompt
+  harness_profiles/         Captured harness prompts/tools (opencode, pi)
+  v4/                       v4 verified repair dataset builders (build_pilot, build_expanded)
+  v5/                       v5 pipeline (families, profiles, build_recovery, build_non_repair,
+                            build_first_response, build_short_answers, mix)
+  processed*/               Generated datasets (git-ignored)
+
+training/
+  train_qwen35.py           Main Qwen3.5-4B LoRA trainer (runs on GPU host; --preflight on CPU)
+  regularizers.py           L0/L2 LoRA regularizers
+  capture_harness.py        Proxy to capture live harness requests into data/harness_profiles/
+
+evals/
+  schema.py                 Unified pass/fail report schema (v1) + legacy normalizer
+  run_suite.py              Single-command benchmark suite runner (writes combined summary)
+  compare.py                Iteration comparison CLI (works on v1 & legacy results)
+  agentic_loop.py           End-to-end sandboxed agentic benchmark (14 tasks)
+  run_eval.py               Single-turn static tool/answer eval
+  stress_probe.py           10-probe stress test (automated pass/fail)
+  basic_diagnostic.py       12-prompt sanity check (default & no-thinking)
+  probe_thinking_termination.py  Held-out thinking-loop termination probe
+  probe_adapter.py          GPU-host raw adapter next-tool-call probe
+  tasks/                    Static eval task definitions (standard.jsonl, hard.jsonl)
+  results/                  Committed JSON eval results (append-only)
+
+tests/                      Unit tests (CPU checks + GPU regularizer tests)
+docs/                       Design notes, runbooks & reports grouped by version (v3/, v4/, v5/, v5.3/)
+templates/                  Chat templates for LM Studio (Gemma 3, Qwen3.5)
+archive/                    Legacy v1-v3 Gemma/ckey scripts, Colab notebook, one-off UI captures
+out/                        Training outputs: adapters, GGUFs (git-ignored)
 ```
 
 ## Setup
 New collaborator: tell your coding agent "Follow SETUP_prompt.md" and it sets everything up.
 
 ```powershell
-uv sync      # runtime deps + dev group (transformers, jinja2) for the CPU checks
+uv sync      # runtime deps + dev group (transformers, jinja2, pytest) for CPU checks
 ```
-GPU training needs Unsloth and a CUDA PyTorch build on the GPU host. See `docs/v4_run.md`.
+GPU training needs Unsloth and a CUDA PyTorch build on the GPU host. See `docs/v4/run.md`.
 
 ## Common commands
 ```powershell
-# Build v4 data
-python data/build_v4_pilot.py
-python data/build_v4_expanded.py
+# Build data
+python data/v4/build_pilot.py
+python data/v4/build_expanded.py
+python data/v5/mix.py --help
 
-# CPU checks for the trainer
-python -m unittest discover -s tests -v
-python scripts/train_qwen35_v4.py --preflight
+# CPU checks
+python -m pytest -q --ignore=tests/test_regularizers.py
+python training/train_qwen35.py --preflight
 
-# Evals (load the model in LM Studio first)
+# Unified eval suite (load the model in LM Studio first)
+python evals/run_suite.py --model qwen3.5-4b-agentic-v4 --tag v4
+python evals/run_suite.py --dry-run
+
+# Individual evals
 python evals/run_eval.py --model qwen3.5-4b-agentic-v4 --tag v4
 python evals/agentic_loop.py --model qwen3.5-4b-agentic-v4 --repeats 2
+
+# Compare two iterations (supports both new unified reports and legacy results)
+python evals/compare.py evals/results/<before>.json evals/results/<after>.json
 ```
 
 ## Contributors

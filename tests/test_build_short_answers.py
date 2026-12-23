@@ -1,7 +1,7 @@
 import random
 import unittest
 
-from data import build_short_answers as b
+from data.v5 import build_short_answers as b
 
 
 class ShortAnswerShardTest(unittest.TestCase):

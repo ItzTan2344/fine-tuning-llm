@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.capture_harness_request import extract_profile
+from training.capture_harness import extract_profile
 
 TOOLS = [{"type": "function", "function": {"name": "read", "parameters": {}}},
          {"type": "function", "function": {"name": "edit", "parameters": {}}}]
@@ -25,7 +25,7 @@ class ExtractProfileTest(unittest.TestCase):
 
 class ScrubSystemTest(unittest.TestCase):
     def test_removes_personal_instructions_and_paths(self):
-        from scripts.capture_harness_request import scrub_system
+        from training.capture_harness import scrub_system
         system = ("You are an AI agent.\n\nInstructions from: C:/Users/Jane Doe/.claude/CLAUDE.md\n# Personal notes\n\n"
                   "- private benchmark at D:/bench\n\n\nToday's date: Fri Dec 04 2026\n<env>\n"
                   "  Working directory: C:/Users/JANEDO~1/AppData/Local/Temp/x\n"

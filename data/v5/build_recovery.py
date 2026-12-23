@@ -21,17 +21,22 @@ from collections import Counter
 from contextlib import contextmanager
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-from data.build_v4_pilot import MODES
-from data.v5_families import FAMILIES, Family, is_test, place, resolve
-from data.v5_profiles import PROFILE_DIR, Action, Profile, load_profile, render_call
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from data.v4.build_pilot import MODES
+from data.v5.families import FAMILIES, Family, is_test, place, resolve
+from data.v5.profiles import PROFILE_DIR, Action, Profile, load_profile, render_call
 from evals.agentic_loop import execute_call
 
 FAILURES = ("none", "missing_path", "empty_search", "missing_command", "edit_mismatch")
 MISSING_COMMANDS = {"python": ("pytest", "py.test"), "javascript": ("jest", "vitest", "mocha"),
                     "typescript": ("jest", "vitest", "mocha")}
 REASONS = {
+    "discover_repo": ["The prompt does not name the test command or layout; list the repository files first.",
+                      "Inspect the repository file layout first to see the language and tests."],
+    "reproduce_discovered": ["The repository contains `{hint}`; run `{check}` to reproduce the failure.",
+                             "Found `{hint}` in the repository; run `{check}` first to see the failure."],
     "reproduce": ["Run the check first to see the current failure.",
                   "Start by reproducing the failure with the project's check.",
                   "Reproduce the problem before reading any code."],
@@ -136,10 +141,43 @@ def lookup_options(latest: str, symbol: str, name: str, index: int, earlier: str
                               if token in earlier]
 
 
-def tool_label(profile: str, kind: str, name: str) -> str:
+def tool_label(profile: str, kind: str, name: str = "") -> str:
     """How the reasoning names a lookup: the tool the model called, or the command if it went through a shell."""
-    tool, args = render_call(profile, Action(kind, {"pattern": name} if kind == "search" else {"name": name}))
-    return args["command"].split()[0] if tool in ("run_command", "shell", "bash") else tool
+    args = {"pattern": name} if kind == "search" else ({"name": name} if kind == "find" else {})
+    tool, rendered = render_call(profile, Action(kind, args))
+    return rendered["command"].split()[0] if tool in ("run_command", "shell", "bash") else tool
+
+
+def is_discover_check(family_name: str, layout: str, failure: str, profile_name: str) -> bool:
+    """Deterministically omit the explicit check command on ~50% of variants so the model learns repo discovery."""
+    return stable("prompt_style", family_name, layout, failure, profile_name) % 2 == 1
+
+
+def has_duplicate_unchanged_read(row: dict) -> bool:
+    """True if a supervised read target re-reads an unchanged full file already read in history."""
+    tcs = row["target"].get("tool_calls") or []
+    if not tcs:
+        return False
+    call = tcs[0]["function"]
+    if call["name"] not in ("read_file", "read"):
+        return False
+    args = call.get("arguments") or {}
+    if any(k in args for k in ("start_line", "end_line", "offset", "limit")):
+        return False
+    target_path = args.get("path")
+    read_clean: set[str] = set()
+    for msg in row["history"]:
+        if msg.get("role") != "assistant":
+            continue
+        for tc in msg.get("tool_calls") or []:
+            fn = tc["function"]["name"]
+            fargs = tc["function"].get("arguments") or {}
+            p = fargs.get("path")
+            if fn in ("read_file", "read") and p and not any(k in fargs for k in ("start_line", "end_line", "offset", "limit")):
+                read_clean.add(p)
+            elif fn in ("edit_file", "edit", "write_file", "write") and p:
+                read_clean.discard(p)
+    return target_path in read_clean
 
 
 @contextmanager
@@ -158,32 +196,46 @@ def guess_path(actual: str) -> str:
     return name if "/" in actual else f"src/{name}"
 
 
-def trajectory(family: Family, layout: str, failure: str, profile: Profile, root: Path) -> list[tuple[Action, str]]:
+def trajectory(family: Family, layout: str, failure: str, profile: Profile, root: Path,
+               discover_check: bool | None = None) -> list[tuple[Action, str]]:
     files, mapping = place(family, layout)
     for rel, body in files.items():
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(body, encoding="utf-8", newline="\n")
     check = resolve(family.check, mapping)
     key = (family.name, layout, failure, profile.name)
+    if discover_check is None:
+        discover_check = is_discover_check(*key)
     steps: list[tuple[Action, str]] = []
+    read_paths: set[str] = set()
 
     def do(kind: str, args: dict, reason: str, supervise: bool = True) -> str:
         action = Action(kind, args, reason, supervise)
         out = scrub(run_once_more_if_locked(profile.name, render_call(profile.name, action), root), root)
         steps.append((action, out))
+        if kind == "read" and not out.startswith("Error:"):
+            read_paths.add(args["path"])
         return out
 
     def require(condition: bool, why: str) -> None:
         if not condition:
             raise SkipVariant(why)
 
-    reproduce = pick(REASONS["reproduce"], *key)
+    listed_out = ""
+    if discover_check:
+        listed_out = do("list", {}, pick(REASONS["discover_repo"], *key))
+        test_hints = [p for p in mapping.values() if (is_test(p) or p in check) and p in listed_out]
+        hint = test_hints[0] if test_hints else next((p for p in mapping.values() if p in listed_out), "")
+        reproduce = (pick(REASONS["reproduce_discovered"], *key).format(hint=hint, check=check)
+                     if hint else pick(REASONS["reproduce"], *key))
+    else:
+        reproduce = pick(REASONS["reproduce"], *key)
     if failure == "missing_command":
         # Hide e.g. a venv's pytest script for this one call only; `python -m pytest` still works.
         hidden = path_without(MISSING_COMMANDS.get(family.language, ()), os.environ["PATH"])
         candidates = [c for c in MISSING_COMMANDS.get(family.language, ()) if not shutil.which(c, path=hidden)]
         require(bool(candidates), "no missing test command for this language")
-        test_file = next(path for name, path in mapping.items() if name in family.check)  if "{{" in family.check else ""
+        test_file = next(path for name, path in mapping.items() if name in family.check) if "{{" in family.check else ""
         bad = f"{candidates[0]} -q" if family.language == "python" else f"{candidates[0]} {test_file}".strip()
         with patched_environ(PATH=hidden):
             out = do("run", {"command": bad}, pick(REASONS["bad_command"], *key), supervise=False)
@@ -195,26 +247,38 @@ def trajectory(family: Family, layout: str, failure: str, profile: Profile, root
 
     for i, fix in enumerate(family.fixes):
         actual, name = mapping[fix.path], posixpath.basename(mapping[fix.path])
+        earlier = lambda: "\n".join(output for _, output in steps)
+        # On ~50% of clean variants, read the failing test first so the model sees assertions before editing.
+        if i == 0 and failure == "none" and stable("read_test_first", *key) % 2 == 1:
+            tests = [p for p in mapping.values() if ((is_test(p) and (p in previous or p in listed_out)) or p in check)
+                     and p not in read_paths]
+            if tests:
+                do("read", {"path": tests[0]}, pick(REASONS["read_test"], *key, "spec").format(test=tests[0]))
+
         if i == 0 and failure == "missing_path":
             guess = guess_path(actual)
             out = do("read", {"path": guess}, pick(REASONS["guess_read"], *key), supervise=False)
             require(out.startswith("Error: FileNotFoundError"), f"guessed path {guess} exists")
             out = do("find", {"name": name}, f"`{guess}` does not exist; look up where `{name}` actually lives.")
-            tool = "find"
+            evidence_tool = f"`{tool_label(profile.name, 'find', name)}`"
         elif i == 0 and failure == "empty_search":
             out = do("search", {"pattern": name}, pick(REASONS["guess_search"], *key), supervise=False)
             require(out.strip() in ("No matches.", "exit code 1"), f"{name} appears in file contents")
             out = do("find", {"name": name},
                      f"Searching file contents for `{name}` found nothing; look the file up by name instead.")
-            tool = "find"
+            evidence_tool = f"`{tool_label(profile.name, 'find', name)}`"
+        elif actual in previous or actual in earlier():
+            # Path is already visible in check output or earlier repo listing; skip redundant find/search.
+            out = earlier()
+            evidence_tool = (f"`{tool_label(profile.name, 'list')}`" if actual in listed_out and actual not in previous
+                             else "The output above")
         else:
             # Cite only what the history shows: the latest check output first, then earlier output,
             # else read the failing test so the import becomes visible.
-            earlier = lambda: "\n".join(output for _, output in steps)
             options = lookup_options(previous, fix.symbol, name, i, earlier())
             if not options:
                 # A test named in the failure output, or a check script named in the check command itself.
-                tests = [p for p in mapping.values() if (is_test(p) and p in previous) or p in check]
+                tests = [p for p in mapping.values() if ((is_test(p) and p in previous) or p in check) and p not in read_paths]
                 require(bool(tests), "check output names neither the code nor a test file")
                 do("read", {"path": tests[0]}, pick(REASONS["read_test"], *key, i).format(test=tests[0]))
                 options = lookup_options(previous, fix.symbol, name, i, earlier())
@@ -223,17 +287,21 @@ def trajectory(family: Family, layout: str, failure: str, profile: Profile, root
             reason = pick(REASONS[reason], *key, i).format(symbol=fix.symbol, name=name)
             out = do(tool, {"pattern": fix.symbol} if tool == "search" else {"name": name}, reason)
             require(actual in out, f"{tool} did not show {actual}")
+            evidence_tool = f"`{tool_label(profile.name, tool, name)}`"
         if actual not in out:
             raise RuntimeError(f"{family.name}/{layout}: lookup did not show {actual}: {out[:200]}")
-        do("read", {"path": actual}, pick(REASONS["read_evidence"], *key, i, "read").format(
-            tool=f"`{tool_label(profile.name, tool, name)}`", name=name, path=actual))
+        if actual not in read_paths:
+            do("read", {"path": actual}, pick(REASONS["read_evidence"], *key, i, "read").format(
+                tool=evidence_tool, name=name, path=actual))
+        edit_reason = fix.reason
         if i == 0 and failure == "edit_mismatch":
             wrong = fix.old.replace(" ", "  ", 1) if " " in fix.old else fix.old + ";"
             out = do("edit", {"path": actual, "old": wrong, "new": fix.new}, pick(REASONS["guess_edit"], *key),
                      supervise=False)
             require(out.startswith("Error: target found 0 times"), "perturbed edit target still matches")
-            do("read", {"path": actual}, "The edit target did not match the file exactly; reread it to copy the exact text.")
-        out = do("edit", {"path": actual, "old": fix.old, "new": fix.new}, fix.reason)
+            # File is already in context from the preceding read; fix the target directly instead of re-reading.
+            edit_reason = f"The edit target did not match `{actual}` exactly; use the exact text from the earlier read. {fix.reason}"
+        out = do("edit", {"path": actual, "old": fix.old, "new": fix.new}, edit_reason)
         if not out.startswith("Updated"):
             raise RuntimeError(f"{family.name}/{layout}: edit failed: {out}")
         current = do("run", {"command": check}, pick(REASONS["recheck"], *key, i, "check"))
@@ -251,12 +319,16 @@ def trajectory(family: Family, layout: str, failure: str, profile: Profile, root
 
 
 def rows_for(steps: list[tuple[Action, str]], family: Family, layout: str, failure: str, profile: Profile,
-             index: int, check: str) -> list[dict]:
+             index: int, check: str, discover_check: bool | None = None) -> list[dict]:
     request = pick(family.requests, family.name, layout, failure, profile.name)
+    if discover_check is None:
+        discover_check = is_discover_check(family.name, layout, failure, profile.name)
+    user_prompt = request if discover_check else f"{request} Verify by running `{check}`."
     history = ([{"role": "system", "content": profile.system}] if profile.system else []) + [
-        {"role": "user", "content": f"{request} Verify by running `{check}`."}]
+        {"role": "user", "content": user_prompt}]
     source = {"kind": "template", "family": family.name, "language": family.language, "layout": layout,
-              "failure": failure, "profile": profile.name, "profile_version": profile.version}
+              "failure": failure, "profile": profile.name, "profile_version": profile.version,
+              "prompt_style": "discover_check" if discover_check else "explicit_check"}
     rows, turn = [], 0
     for action, out in steps:
         if action.kind == "answer":
@@ -304,7 +376,7 @@ def _build(families: list[Family], weights: dict[str, float], tokenizer, max_len
     report = Counter()
     index = 0
     if tokenizer is not None:
-        from scripts.train_qwen35_v4 import encode_turn
+        from training.train_qwen35 import encode_turn
     for family in families:
         if families_filter and family.name not in families_filter:
             continue
@@ -333,6 +405,8 @@ def _build(families: list[Family], weights: dict[str, float], tokenizer, max_len
             index += 1
             built += 1
             for row in rows:
+                if has_duplicate_unchanged_read(row):
+                    raise RuntimeError(f"{row['task_id']}: supervised read repeats an already-read unchanged file")
                 if tokenizer is not None:
                     try:
                         encode_turn(row, tokenizer, max_length)
@@ -342,7 +416,7 @@ def _build(families: list[Family], weights: dict[str, float], tokenizer, max_len
                         report["dropped_overlength"] += 1
                         continue
                 splits[family.split].append(row)
-                for field in ("profile", "language", "layout", "failure"):
+                for field in ("profile", "language", "layout", "failure", "prompt_style"):
                     report[f"{family.split}:{field}:{row['source'][field]}"] += 1
     report["train_rows"], report["val_rows"] = len(splits["train"]), len(splits["val"])
     report.setdefault("dropped_overlength", 0)
@@ -361,7 +435,7 @@ def main() -> None:
     args = parser.parse_args()
     weights = {name: float(value) for name, value in (part.split("=") for part in args.profile_weights.split(","))}
     from transformers import AutoTokenizer
-    from scripts.train_qwen35_v4 import BASE, REVISION
+    from training.train_qwen35 import BASE, REVISION
     tokenizer = AutoTokenizer.from_pretrained(BASE, revision=REVISION)
     splits, report = build(FAMILIES, weights, tokenizer, args.max_length,
                            set(args.families.split(",")) if args.families else None,

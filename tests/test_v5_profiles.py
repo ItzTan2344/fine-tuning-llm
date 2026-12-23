@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from data.v5_profiles import Action, load_profile, render_call, to_eval_calls
+from data.v5.profiles import LIST_COMMAND, Action, load_profile, render_call, to_eval_calls
 from evals.agentic_loop import run_tool
 
 FIND = "find . -name stats.py -not -path './.git/*'"
@@ -10,6 +10,7 @@ ACTIONS = {
     "read": Action("read", {"path": "src/stats.py"}),
     "search": Action("search", {"pattern": "total", "path": "src"}),
     "find": Action("find", {"name": "stats.py"}),
+    "list": Action("list"),
     "edit": Action("edit", {"path": "a.py", "old": "x = 1", "new": "x = 2"}),
     "run": Action("run", {"command": "python -m pytest -q"}),
 }
@@ -18,6 +19,7 @@ EXPECTED = {
         "read": ("read_file", {"path": "src/stats.py"}),
         "search": ("grep_search", {"pattern": "total", "path": "src"}),
         "find": ("run_command", {"command": FIND}),
+        "list": ("run_command", {"command": LIST_COMMAND}),
         "edit": ("edit_file", {"path": "a.py", "target": "x = 1", "replacement": "x = 2"}),
         "run": ("run_command", {"command": "python -m pytest -q"}),
     },
@@ -25,6 +27,7 @@ EXPECTED = {
         "read": ("read", {"path": "src/stats.py"}),
         "search": ("grep", {"pattern": "total", "path": "src"}),
         "find": ("glob", {"pattern": "**/stats.py"}),
+        "list": ("glob", {"pattern": "**/*"}),
         "edit": ("edit", {"path": "a.py", "oldString": "x = 1", "newString": "x = 2"}),
         "run": ("shell", {"command": "python -m pytest -q"}),
     },
@@ -32,6 +35,7 @@ EXPECTED = {
         "read": ("read", {"path": "src/stats.py"}),
         "search": ("bash", {"command": "grep -rn total src"}),
         "find": ("bash", {"command": FIND}),
+        "list": ("bash", {"command": LIST_COMMAND}),
         "edit": ("edit", {"path": "a.py", "edits": [{"oldText": "x = 1", "newText": "x = 2"}]}),
         "run": ("bash", {"command": "python -m pytest -q"}),
     },
@@ -82,7 +86,7 @@ class ProfileTest(unittest.TestCase):
 
     def test_missing_profile_message(self):
         with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaisesRegex(FileNotFoundError, "capture_harness_request.py"):
+            with self.assertRaisesRegex(FileNotFoundError, "capture_harness.py"):
                 load_profile("pi", Path(tmp))
 
     def test_eval_profile_from_schema(self):

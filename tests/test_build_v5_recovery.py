@@ -4,9 +4,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from data.build_v5_recovery import build, scrub, trajectory
-from data.v5_families import FAMILIES, Family, Fix
-from data.v5_profiles import load_profile
+from data.v5.build_recovery import build, has_duplicate_unchanged_read, scrub, trajectory
+from data.v5.families import FAMILIES, Family, Fix
+from data.v5.profiles import load_profile
 
 os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
 
@@ -99,7 +99,7 @@ class RecoveryBuilderTest(unittest.TestCase):
 
     def test_locked_binary_link_error_is_retried(self):
         from unittest import mock
-        import data.build_v5_recovery as builder
+        import data.v5.build_recovery as builder
         outputs = iter(["exit code 101\nerror: linking with `link.exe` failed: exit code: 1104", "exit code 0\nok"])
         with mock.patch.object(builder, "execute_call", lambda *args: next(outputs)), \
                 mock.patch.object(builder.time, "sleep", lambda seconds: None):
@@ -107,7 +107,7 @@ class RecoveryBuilderTest(unittest.TestCase):
                                                              Path(".")), "exit code 0\nok")
 
     def test_path_without_hides_dirs_with_commands(self):
-        from data.build_v5_recovery import path_without
+        from data.v5.build_recovery import path_without
         with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
             Path(a, "pytest.exe" if os.name == "nt" else "pytest").write_text("")
             Path(a, "pytest.exe" if os.name == "nt" else "pytest").chmod(0o755)
@@ -164,8 +164,29 @@ class RecoveryBuilderTest(unittest.TestCase):
 
     def test_overlength_dropped(self):
         from transformers import AutoTokenizer
-        from scripts.train_qwen35_v4 import BASE, REVISION
+        from training.train_qwen35 import BASE, REVISION
         tokenizer = AutoTokenizer.from_pretrained(BASE, revision=REVISION)
         splits, report = build([TINY], EVAL_ONLY, tokenizer, 64, families_filter=None)
         self.assertEqual(splits["train"], [])
         self.assertGreater(report["dropped_overlength"], 0)
+
+    def test_discover_check_omits_command_and_lists_repo(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            steps = trajectory(TINY, "src_tests", "none", load_profile("eval"), Path(tmp), discover_check=True)
+        self.assertEqual(steps[0][0].kind, "list")
+        self.assertEqual(steps[1][0].kind, "run")
+        splits, report = build([TINY], EVAL_ONLY, None, 8192, max_variants=6)
+        styles = {r["source"]["prompt_style"] for r in splits["train"]}
+        self.assertEqual(styles, {"discover_check", "explicit_check"})
+        for r in splits["train"]:
+            user_msg = next(m["content"] for m in r["history"] if m["role"] == "user")
+            if r["source"]["prompt_style"] == "discover_check":
+                self.assertNotIn("Verify by running", user_msg)
+            else:
+                self.assertIn("Verify by running", user_msg)
+
+    def test_edit_mismatch_does_not_reread_unchanged_file(self):
+        splits, _ = build([TINY], EVAL_ONLY, None, 8192, combos=[("root", "edit_mismatch"), ("src_tests", "edit_mismatch")])
+        self.assertTrue(splits["train"])
+        for row in splits["train"]:
+            self.assertFalse(has_duplicate_unchanged_read(row), row["task_id"])

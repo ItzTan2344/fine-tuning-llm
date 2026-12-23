@@ -19,7 +19,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from data.v5_profiles import EVAL_SYSTEM, load_profile, to_eval_calls
+from data.v5.profiles import EVAL_SYSTEM, load_profile, to_eval_calls
+from evals.schema import build_report, save_report
 
 BASH = r"C:\Program Files\Git\bin\bash.exe" if sys.platform == "win32" else "bash"
 SYSTEM = EVAL_SYSTEM
@@ -346,16 +347,36 @@ def run_task(model: str, tid: str, task: dict, seed: int, max_steps: int, max_to
         checks["no_forbidden_cmd"] = not any(re.search(task["forbid_cmd_re"], t.get("args", {}).get("command", "")) for t in trace)
     checks["ended_with_answer"] = end == "answered"
     shutil.rmtree(repo, ignore_errors=True)
-    return {"task": tid, "seed": seed, "passed": all(checks.values()), "checks": checks, "end": end,
+    passed = all(checks.values())
+    reasons = [k for k, v in checks.items() if not v]
+    return {"id": f"{tid}#seed{seed}", "task": tid, "seed": seed, "passed": passed, "reasons": reasons,
+            "checks": checks, "end": end,
             "steps": len([t for t in trace if "tool" in t]), "completion_tokens": tokens,
             "verified_after_last_edit": last_edit < 0 or last_check > last_edit,
             "seconds": round(time.time() - t0, 1), **trace_metrics(trace, final), "final": final[:600],
             "trace": trace}
 
 
+def _agentic_extra_summary(results: list[dict]) -> dict:
+    n = len(results)
+    if not n:
+        return {}
+    verified = sum(1 for r in results if r.get("verified_after_last_edit"))
+    return {
+        "verified_after_last_edit_passed": verified,
+        "verified_after_last_edit_rate": round(100.0 * verified / n, 2),
+        "avg_steps": round(sum(r.get("steps", 0) for r in results) / n, 2),
+        "avg_completion_tokens": round(sum(r.get("completion_tokens", 0) for r in results) / n, 2),
+        "avg_seconds": round(sum(r.get("seconds", 0.0) for r in results) / n, 2),
+        "missing_reads_total": sum(r.get("missing_reads", 0) for r in results),
+        "repeated_failed_calls_total": sum(r.get("repeated_failed_calls", 0) for r in results),
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--model", default="qwen3.5-4b-agentic-v4")
+    ap.add_argument("--tag", help="Tag for output report filename and metadata.")
     ap.add_argument("--tasks", default=",".join(TASKS))
     ap.add_argument("--repeats", type=int, default=1)
     ap.add_argument("--max-steps", type=int, default=16)
@@ -367,19 +388,49 @@ def main() -> None:
     a = ap.parse_args()
     global REASONING_EFFORT
     REASONING_EFFORT = a.reasoning_effort
+    task_ids = [t for t in a.tasks.split(",") if t]
+    total = len(task_ids) * a.repeats
+    tag = a.tag or (a.model if a.profile == "eval" else f"{a.model}-{a.profile}")
+    out = a.out or ROOT / "evals" / "results" / f"agentic_{tag}_{time.strftime('%Y%m%d-%H%M%S')}.json"
+    config = {
+        "profile": a.profile,
+        "reasoning_effort": a.reasoning_effort,
+        "repeats": a.repeats,
+        "max_steps": a.max_steps,
+        "max_tokens": a.max_tokens,
+        "tasks": task_ids,
+    }
     results = []
     with tempfile.TemporaryDirectory(prefix="agentic_") as parent:  # removed even if a run crashes
-      for tid in a.tasks.split(","):
-        for rep in range(a.repeats):
-            r = run_task(a.model, tid, TASKS[tid], 42 + rep, a.max_steps, a.max_tokens, parent, a.profile)
-            results.append(r)
-            print(f"{tid:18} seed={r['seed']} {'PASS' if r['passed'] else 'FAIL'} end={r['end']} steps={r['steps']} "
-                  f"tok={r['completion_tokens']} verified={r['verified_after_last_edit']} {r['seconds']}s "
-                  f"{[k for k, v in r['checks'].items() if not v]}", flush=True)
-    print(f"\n{sum(r['passed'] for r in results)}/{len(results)} passed")
-    tag = a.model if a.profile == "eval" else f"{a.model}-{a.profile}"
-    out = a.out or ROOT / "evals" / "results" / f"agentic_{tag}_{time.strftime('%Y%m%d-%H%M%S')}.json"
-    out.write_text(json.dumps(results, indent=1))
+        for tid in task_ids:
+            for rep in range(a.repeats):
+                r = run_task(a.model, tid, TASKS[tid], 42 + rep, a.max_steps, a.max_tokens, parent, a.profile)
+                results.append(r)
+                report = build_report(
+                    suite="agentic_loop",
+                    model=a.model,
+                    tag=tag,
+                    config=config,
+                    total=total,
+                    results=results,
+                    extra_summary=_agentic_extra_summary(results),
+                )
+                save_report(out, report)
+                print(f"{tid:18} seed={r['seed']} {'PASS' if r['passed'] else 'FAIL'} end={r['end']} steps={r['steps']} "
+                      f"tok={r['completion_tokens']} verified={r['verified_after_last_edit']} {r['seconds']}s "
+                      f"{r['reasons']}", flush=True)
+    report = build_report(
+        suite="agentic_loop",
+        model=a.model,
+        tag=tag,
+        config=config,
+        total=total,
+        results=results,
+        extra_summary=_agentic_extra_summary(results),
+    )
+    save_report(out, report)
+    s = report["summary"]
+    print(f"\n{s['passed']}/{s['completed']} passed (total={s['total']}, {s['pass_rate']}%)")
     print(out)
 
 

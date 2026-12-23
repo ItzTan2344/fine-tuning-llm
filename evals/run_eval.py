@@ -29,6 +29,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from data.schema import COMPACT_SYSTEM_PROMPT, CORE_TOOLS, estimate_tokens, parse_tool_calls
+from evals.schema import build_report, normalize_report, save_report
 
 
 def load_tasks(path: Path) -> list[dict[str, Any]]:
@@ -163,12 +164,11 @@ def score_task(
 
     max_out = expect.get("max_output_tokens", 256)
     token_budget_ok = completion_tokens <= max_out
-    if not token_budget_ok:
-        reasons.append(f"over_token_budget:{completion_tokens}>{max_out}")
 
     return {
         "id": task["id"],
         "category": task["category"],
+        "passed": task_ok,
         "schema_ok": schema_ok,
         "task_ok": task_ok,
         "token_budget_ok": token_budget_ok,
@@ -180,27 +180,51 @@ def score_task(
     }
 
 
+def _run_eval_extra_summary(
+    results: list[dict[str, Any]],
+    total_prompt: int,
+    total_completion: int,
+    total_elapsed: float,
+) -> dict[str, Any]:
+    n = len(results)
+    if not n:
+        return {}
+    schema_passed = sum(1 for r in results if r["schema_ok"])
+    budget_passed = sum(1 for r in results if r["token_budget_ok"])
+    return {
+        "schema_passed": schema_passed,
+        "schema_pass_rate": round(100.0 * schema_passed / n, 2),
+        "token_budget_passed": budget_passed,
+        "token_budget_pass_rate": round(100.0 * budget_passed / n, 2),
+        "avg_prompt_tokens": round(total_prompt / n, 2),
+        "avg_completion_tokens": round(total_completion / n, 2),
+        "avg_tok_per_sec": round(total_completion / max(total_elapsed, 1e-6), 2),
+    }
+
+
 def compare_reports(path_a: Path, path_b: Path) -> None:
-    a = json.loads(path_a.read_text(encoding="utf-8"))
-    b = json.loads(path_b.read_text(encoding="utf-8"))
+    a = normalize_report(path_a)
+    b = normalize_report(path_b)
     sa, sb = a["summary"], b["summary"]
     print(f"Compare: {path_a.name} -> {path_b.name}")
+    print(f"  {'passed/completed':24s}: {sa['passed']}/{sa['completed']} (total={sa['total']}) -> {sb['passed']}/{sb['completed']} (total={sb['total']})")
     for key in [
+        "pass_rate",
         "schema_pass_rate",
-        "task_pass_rate",
         "token_budget_pass_rate",
         "avg_prompt_tokens",
         "avg_completion_tokens",
         "avg_tok_per_sec",
     ]:
-        va, vb = sa.get(key, 0), sb.get(key, 0)
-        delta = vb - va
-        print(f"  {key:24s}: {va:8.2f} -> {vb:8.2f} ({delta:+.2f})")
+        if key in sa or key in sb:
+            va, vb = sa.get(key, 0), sb.get(key, 0)
+            delta = vb - va
+            print(f"  {key:24s}: {va:8.2f} -> {vb:8.2f} ({delta:+.2f})")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run agentic coding evals against LM Studio.")
-    parser.add_argument("--tasks", type=Path, default=Path("evals/tasks.jsonl"))
+    parser.add_argument("--tasks", type=Path, default=Path("evals/tasks/standard.jsonl"))
     parser.add_argument("--base-url", type=str, default="http://localhost:1234/v1")
     parser.add_argument("--model", type=str, default="gemma-3-4b-it")
     parser.add_argument("--api-key", type=str, default="lm-studio")
@@ -211,6 +235,7 @@ def main() -> None:
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--reasoning-effort", help='e.g. "none" to turn thinking off in LM Studio')
+    parser.add_argument("--out", type=Path, help="Optional explicit output path for the JSON report.")
     parser.add_argument("--dry-run", action="store_true", help="Validate tasks and formatting without calling a server.")
     parser.add_argument("--compare", type=Path, nargs=2, metavar=("BEFORE", "AFTER"))
     args = parser.parse_args()
@@ -231,10 +256,22 @@ def main() -> None:
         print(f"Dry-run OK: validated {len(tasks)} tasks from {args.tasks}")
         return
 
+    out_dir = Path("evals/results")
+    ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    out_path = args.out or (out_dir / f"{args.tag}_{ts}.json")
+    config = {
+        "tasks_file": args.tasks.as_posix(),
+        "native_tools": args.native_tools,
+        "reasoning_effort": args.reasoning_effort,
+        "temperature": args.temperature,
+        "max_tokens": args.max_tokens,
+    }
+
     results: list[dict[str, Any]] = []
     total_prompt = 0
     total_completion = 0
     total_elapsed = 0.0
+    total = len(tasks)
 
     for t in tasks:
         msgs = build_request_messages(t, inline_tools=inline_tools)
@@ -263,30 +300,35 @@ def main() -> None:
         res["prompt_tokens"] = p_toks
         res["elapsed_sec"] = round(elapsed, 3)
         results.append(res)
-        status = "PASS" if res["task_ok"] else f"FAIL ({', '.join(res['reasons'])})"
-        print(f"[{status:32s}] {t['id']} | out={c_toks}t | {elapsed:.2f}s")
 
-    n = len(results)
-    summary = {
-        "model": args.model,
-        "tag": args.tag,
-        "tasks": n,
-        "schema_pass_rate": round(100.0 * sum(r["schema_ok"] for r in results) / n, 2),
-        "task_pass_rate": round(100.0 * sum(r["task_ok"] for r in results) / n, 2),
-        "token_budget_pass_rate": round(100.0 * sum(r["token_budget_ok"] for r in results) / n, 2),
-        "avg_prompt_tokens": round(total_prompt / n, 2),
-        "avg_completion_tokens": round(total_completion / n, 2),
-        "avg_tok_per_sec": round(total_completion / max(total_elapsed, 1e-6), 2),
-    }
+        report = build_report(
+            suite="run_eval",
+            model=args.model,
+            tag=args.tag,
+            config=config,
+            total=total,
+            results=results,
+            extra_summary=_run_eval_extra_summary(results, total_prompt, total_completion, total_elapsed),
+        )
+        save_report(out_path, report)
 
-    out_dir = Path("evals/results")
-    out_dir.mkdir(parents=True, exist_ok=True)
-    ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    out_path = out_dir / f"{args.tag}_{ts}.json"
-    out_path.write_text(json.dumps({"summary": summary, "results": results}, indent=2), encoding="utf-8")
+        status = "PASS" if res["passed"] else f"FAIL ({', '.join(res['reasons'])})"
+        budget_flag = "" if res["token_budget_ok"] else f" [OVER_BUDGET>{res['max_output_tokens']}]"
+        print(f"[{status:32s}] {t['id']} | out={c_toks}t{budget_flag} | {elapsed:.2f}s", flush=True)
+
+    report = build_report(
+        suite="run_eval",
+        model=args.model,
+        tag=args.tag,
+        config=config,
+        total=total,
+        results=results,
+        extra_summary=_run_eval_extra_summary(results, total_prompt, total_completion, total_elapsed),
+    )
+    save_report(out_path, report)
 
     print("\nSummary:")
-    print(json.dumps(summary, indent=2))
+    print(json.dumps(report["summary"], indent=2))
     print(f"Saved report -> {out_path}")
 
 

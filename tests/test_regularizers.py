@@ -5,7 +5,7 @@ import torch
 from peft import LoraConfig, PeftModel, get_peft_model
 from torch import nn
 
-from scripts.regularizers import (attach_l0_gates, check_gates_used, fold_gates_into_adapter, fold_gates_into_model,
+from training.regularizers import (attach_l0_gates, check_gates_used, fold_gates_into_adapter, fold_gates_into_model,
                                   l0_penalty, l2_penalty)
 
 

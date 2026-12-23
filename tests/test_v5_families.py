@@ -2,7 +2,7 @@ import json
 import unittest
 from collections import Counter
 
-from data.v5_families import FAMILIES, Family, Fix, place, resolve
+from data.v5.families import FAMILIES, Family, Fix, place, resolve
 from evals.agentic_loop import TASKS
 
 EVAL_IDENTIFIERS = ("moving_average", "truncate_words", "calc_total", "formatDuration", "fetch_with_retry",

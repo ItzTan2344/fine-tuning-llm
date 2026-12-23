@@ -16,9 +16,10 @@ import sys
 import unicodedata
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "evals"))
-from basic_diagnostic import TASKS as HELD_OUT_TASKS  # noqa: E402
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from evals.basic_diagnostic import TASKS as HELD_OUT_TASKS  # noqa: E402
 
 HELD_OUT_PROMPTS = {t[1] for t in HELD_OUT_TASKS} | {
     "Chỉ trả về số: 36 + 58 bằng bao nhiêu?", "Tính tổng của 58 và 36. Chỉ xuất số kết quả.",

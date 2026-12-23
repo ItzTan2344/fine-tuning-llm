@@ -6,7 +6,14 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import sys
 import urllib.request
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from evals.schema import build_report, save_report
 
 
 def repeated_reasoning_line(text: str) -> int:
@@ -48,6 +55,7 @@ def main() -> None:
         parser.error("The first user message has no text")
 
     settings = {"temperature": 0.1, "top_k": 64, "max_tokens": args.max_tokens}
+    total = len(args.seeds) * len(args.repeat_penalties)
     results = []
     for seed in args.seeds:
         for penalty in args.repeat_penalties:
@@ -57,13 +65,37 @@ def main() -> None:
                                              json.dumps(payload).encode(), {"Content-Type": "application/json"})
             with urllib.request.urlopen(request, timeout=120) as response:
                 data = json.load(response)
-            result = {"seed": seed, "repeat_penalty": penalty, **analyze(data["choices"][0], data["usage"])}
+            metrics = analyze(data["choices"][0], data["usage"])
+            passed = bool(metrics["visible_complete_without_line_loop"])
+            reasons = []
+            if metrics["finish"] != "stop":
+                reasons.append(f"finish:{metrics['finish']}")
+            if not metrics["visible_chars"]:
+                reasons.append("empty_visible")
+            if metrics["repeat_count_in_12_lines"] >= 6:
+                reasons.append(f"line_loop:{metrics['repeat_count_in_12_lines']}")
+            result = {
+                "id": f"seed{seed}_rp{penalty}",
+                "seed": seed,
+                "repeat_penalty": penalty,
+                "passed": passed,
+                "reasons": reasons,
+                **metrics,
+            }
             results.append(result)
             print(json.dumps(result), flush=True)
 
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps({"model": args.model, "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
-                                   "settings": settings, "results": results}, indent=2) + "\n", encoding="utf-8")
+    report = build_report(
+        suite="probe_thinking_termination",
+        model=args.model,
+        tag=args.out.stem,
+        config={"seeds": args.seeds, "repeat_penalties": args.repeat_penalties, **settings},
+        total=total,
+        results=results,
+        prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(),
+        settings=settings,
+    )
+    save_report(args.out, report)
 
 
 if __name__ == "__main__":

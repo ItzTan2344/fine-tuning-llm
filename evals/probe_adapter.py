@@ -9,7 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from scripts.train_qwen35_v4 import BASE, REVISION, THINK_CLOSE, TOOL_CALL, encode_turn
+from evals.schema import build_report, save_report
+from training.train_qwen35 import BASE, REVISION, THINK_CLOSE, TOOL_CALL, encode_turn
 
 CALL = re.compile(r"<tool_call>\s*<function=(\w+)>\s*<parameter=(\w+)>\s*(.*?)\s*</parameter>\s*</function>\s*</tool_call>", re.DOTALL)
 
@@ -70,14 +71,35 @@ def main() -> None:
                 tool = CALL.search(visible)
                 function = target["tool_calls"][0]["function"]
                 arg, expected = next(iter(function["arguments"].items()))
-                results.append({"task": row["task_id"], "mode": mode, "model": checkpoint,
+                expected_call = bool(tool and tool.groups() == (function["name"], arg, expected))
+                tool_inside = mode != "direct" and TOOL_CALL in generated.partition(THINK_CLOSE)[0]
+                reasons = []
+                if not reasoning_closed:
+                    reasons.append("unclosed_thinking")
+                if not tool:
+                    reasons.append("no_visible_tool_call")
+                elif not expected_call:
+                    reasons.append("wrong_tool_or_args")
+                if tool_inside:
+                    reasons.append("tool_inside_thinking")
+                results.append({"id": f"{row['task_id']}:{mode}:{checkpoint}", "task": row["task_id"],
+                                "mode": mode, "model": checkpoint, "passed": len(reasons) == 0, "reasons": reasons,
                                 "closed": reasoning_closed, "visible_call": bool(tool),
                                 "expected_tool": function["name"],
-                                "expected_call": bool(tool and tool.groups() == (function["name"], arg, expected)),
-                                "tool_inside_thinking": mode != "direct" and TOOL_CALL in generated.partition(THINK_CLOSE)[0],
+                                "expected_call": expected_call,
+                                "tool_inside_thinking": tool_inside,
                                 "generated_tokens": output.shape[-1] - prefix_length})
                 print(json.dumps(results[-1]), flush=True)
-    args.out.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+    total = len(probes) * 3 * len(checkpoints)
+    report = build_report(
+        suite="probe_adapter",
+        model=",".join(checkpoints),
+        tag=args.out.stem,
+        config={"checkpoints": checkpoints, "validation": args.validation.as_posix()},
+        total=total,
+        results=results,
+    )
+    save_report(args.out, report)
 
 
 if __name__ == "__main__":

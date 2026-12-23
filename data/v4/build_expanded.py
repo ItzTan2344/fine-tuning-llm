@@ -7,8 +7,12 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from build_v4_pilot import MODES, TOOLS, call
-from build_v5_recovery import scrub
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from data.v4.build_pilot import MODES, TOOLS, call
+from data.v5.build_recovery import scrub
 
 # Each check prints an identifying assertion message for every stage that fails.
 # Patches are ordered so the next check confirms the first fix and exposes the next defect.

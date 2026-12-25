@@ -19,16 +19,16 @@
 | 7 | **Low** | File Transfer | `colab upload` / `download` is single-file only (no recursive dir sync or compression) |
 | 8 | **Low** | Ergonomics | Executable is `colab` (not `colab-cli`), and `colab exec` has no `-c` inline-code flag |
 
-### Status (2026-12-25)
+### Status (updated 2026-12-25 21:30)
 
 | # | Status |
 | --- | --- |
-| 1 | **Open, Google's side** ([#282](https://github.com/googlecolab/google-colab-cli/issues/282)). Connect in the browser, then attach. |
-| 2 | **Open upstream.** The CLI only implements listing through the public API. |
+| 1 | **Possible workaround, needs a one-time setup.** `colab new` uses an old endpoint that is due to be shut down ([#289](https://github.com/googlecolab/google-colab-cli/issues/289)); the 503s themselves are Google's side ([#282](https://github.com/googlecolab/google-colab-cli/issues/282)). `training/colab_new.py` creates runtimes through the public API instead. Not yet tried with a real GPU. Fallback: connect in the browser, then attach. |
+| 2 | **Worked around for creating:** `training/colab_new.py`. Correction: the public API does support creating and deleting; only the CLI lacks it (upstream PR [#260](https://github.com/googlecolab/google-colab-cli/pull/260), planned for 1.0). This account gets HTTP 403 there until a Google Cloud quota project is set. `colab stop` still uses the old endpoint. |
 | 3 | **Worked around:** `training/colab_attach.py`. |
-| 4 | **Fixed locally:** `training/patch_colab_cli.py`. The cause was not a stale `kernel_id`: the websocket took 16-17 s to open, the client gave up after 10 s, and a non-daemon thread kept the process alive ([#285](https://github.com/googlecolab/google-colab-cli/issues/285)). Rerun after each CLI upgrade. |
+| 4 | **Fixed locally:** `training/patch_colab_cli.py`. The cause was not a stale `kernel_id`: the websocket took 16-17 s to open, the client gave up after 10 s, and a non-daemon thread kept the process alive ([#285](https://github.com/googlecolab/google-colab-cli/issues/285)). Rerun after each CLI upgrade. The 21:14 recurrence below was the same bug, just before the patch. |
 | 5 | **Workaround documented** (detached process plus log polling). |
-| 6 | **Workaround documented:** `colab usage` logs `eligibleGpus`. It shows entitlement, not availability. |
+| 6 | **Worked around:** `training/colab_new.py` without `--gpu` lists them after the setup; until then `colab usage` logs `eligibleGpus` to `~/.config/colab-cli/colab.log`. Both show entitlement, not availability. |
 | 7 | **Workaround documented** (tar, upload, extract). |
 | 8 | **Workaround documented:** pipe code into `colab exec`. |
 
@@ -99,4 +99,4 @@ Workarounds are in `docs/colab/README.md`.
 ## Ongoing Session Notes (Training & Artifact Download)
 
 - **21:14 (+07:00) — Intermittent `RuntimeError: Connection was lost.` hang on default `v53` session:** Confirmed issue #4 is not limited to custom `--config` files — a routine `colab exec -s v53 -f check_train.py` check-in also hit `RuntimeError: Connection was lost.` and hung until killed, then succeeded in ~2s on immediate retry. Running training detached (`start_new_session=True`) prevented any disruption to the training process.
-
+  - **Resolved:** `colab.log` shows this connection took 36 s (21:14:21 to 21:14:57), over the old 10 s limit. The patch was applied at 21:15:31 and waits up to 60 s. If it happens again, check that `training/patch_colab_cli.py` prints `already patched`, then log the connection time here.

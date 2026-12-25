@@ -24,6 +24,19 @@ def pick_runtime(assignments, sessions, name, endpoint=None):
     return free[0]
 
 
+def register(state, a, name):
+    """Save assignment `a` in the CLI's session store as `name`."""
+    from colab_cli.state import SessionState
+
+    proxy = a.runtime_proxy_info
+    state.store.add(SessionState(
+        name=name, endpoint=a.endpoint, url=proxy.url, token=proxy.token,
+        token_expires_at=proxy.expires_at(), variant=a.variant.name,
+        accelerator=a.accelerator.value, machine_shape=a.machine_shape.name,
+    ))
+    print(f"Attached {a.endpoint} ({a.accelerator.value}) as '{name}'.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("-s", "--session", required=True, help="Local name to give the runtime")
@@ -31,17 +44,9 @@ def main():
     args = parser.parse_args()
 
     from colab_cli.common import state
-    from colab_cli.state import SessionState
 
     sessions, assignments = state.sync_sessions()
-    a = pick_runtime(assignments, sessions, args.session, args.endpoint)
-    proxy = a.runtime_proxy_info
-    state.store.add(SessionState(
-        name=args.session, endpoint=a.endpoint, url=proxy.url, token=proxy.token,
-        token_expires_at=proxy.expires_at(), variant=a.variant.name,
-        accelerator=a.accelerator.value, machine_shape=a.machine_shape.name,
-    ))
-    print(f"Attached {a.endpoint} ({a.accelerator.value}) as '{args.session}'.")
+    register(state, pick_runtime(assignments, sessions, args.session, args.endpoint), args.session)
 
 
 if __name__ == "__main__":

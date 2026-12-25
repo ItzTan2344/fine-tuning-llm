@@ -14,7 +14,8 @@ Read `README.md` for goals, layout and commands. This file covers the rules that
 
 ## Colab
 - Read `docs/colab/README.md` before using the `colab` CLI. Run `colab sessions` first and reuse any runtime listed.
-- If `colab new` fails with HTTP 503, don't keep retrying or debug auth: it's Google's backend. Ask the user to connect the GPU in the Colab web UI, then attach it with `training/colab_attach.py` (exact command in the doc).
+- To create a runtime, use `training/colab_new.py` if `COLAB_QUOTA_PROJECT` is set (exact commands in the doc). `colab new` uses an older endpoint that often returns HTTP 503: that's Google's backend, so don't keep retrying or debug auth.
+- If neither works, ask the user to connect the GPU in the Colab web UI, then attach it with `training/colab_attach.py`.
 - If `colab exec` says `Connection was lost.` or hangs, the GPU is usually fine: run `training/patch_colab_cli.py` (exact command in the doc). Also rerun it after any CLI upgrade.
 - `colab stop` shuts down the real GPU and loses its files, even for attached runtimes. Ask before stopping one the user started.
 

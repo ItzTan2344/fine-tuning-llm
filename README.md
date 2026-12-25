@@ -31,6 +31,7 @@ data/
 
 training/
   train_qwen35.py           Main Qwen3.5-4B LoRA trainer (runs on GPU host; --preflight on CPU)
+  colab_new.py              Create a Colab runtime through Google's public API (avoids `colab new`)
   colab_attach.py           Attach a web-allocated Colab runtime to the `colab` CLI
   patch_colab_cli.py        Fix `colab exec` hanging on slow connections (rerun after CLI upgrades)
   regularizers.py           L0/L2 LoRA regularizers

@@ -136,6 +136,8 @@ def main() -> None:
     parser.add_argument("--l2", type=float, default=0.0, help="Weight of the summed squared LoRA weights added to the loss.")
     parser.add_argument("--l0", type=float, default=0.0, help="Weight of the mean open probability of hard-concrete gates on LoRA ranks.")
     parser.add_argument("--l0-init-keep", type=float, default=0.9, help="Initial gate keep probability.")
+    parser.add_argument("--load-in-4bit", action="store_true", help="Use 4-bit QLoRA + adamw_8bit for 15-16 GB GPUs such as T4.")
+    parser.add_argument("--fp32", action="store_true", help="Use FP32 compute instead of BF16 (auto-enabled on GPUs without native BF16; Qwen3.5 overflows in FP16).")
     args = parser.parse_args()
     if args.l2 < 0 or args.l0 < 0 or not 0 < args.l0_init_keep < 1:
         parser.error("--l2 and --l0 must be >= 0 and --l0-init-keep must be in (0, 1)")
@@ -193,7 +195,7 @@ def main() -> None:
         "template_sha256": hashlib.sha256(tokenizer.chat_template.encode()).hexdigest(),
         "turns_by_mode": counts, "max_input_tokens": max(len(s["input_ids"]) for s in samples),
         "training": {"epochs": args.epochs, "learning_rate": args.lr, "grad_accum": grad_accum,
-                     "estimated_optimizer_steps": est_steps},
+                     "estimated_optimizer_steps": est_steps, "load_in_4bit": args.load_in_4bit},
         "regularization": {"l2": args.l2, "l0": args.l0, "l0_init_keep": args.l0_init_keep if args.l0 else None},
         "validation_turns_by_mode": {mode: len(group) for mode, group in (validation or {}).items()},
         "input_tokens": sum(len(s["input_ids"]) for s in samples),
@@ -209,15 +211,21 @@ def main() -> None:
     import torch
     from transformers import Trainer, TrainerCallback, TrainingArguments, default_data_collator
 
-    if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported():
-        raise RuntimeError("The v4 smoke run requires a CUDA GPU with BF16 support")
+    if not torch.cuda.is_available():
+        raise RuntimeError("Training requires a CUDA GPU")
+    native_bf16 = torch.cuda.is_bf16_supported(including_emulation=False)
+    use_fp32 = args.fp32 or not native_bf16
+    model_dtype = torch.float32 if use_fp32 else torch.bfloat16
+    optim_name = "adamw_8bit" if args.load_in_4bit else "adamw_torch"
+    manifest["training"]["dtype"] = "fp32" if use_fp32 else "bf16"
+    manifest["training"]["optim"] = optim_name
     for sample in samples[:4]:
         if default_data_collator([sample])["labels"][0].tolist() != sample["labels"]:
             raise RuntimeError("Batch collation changed the audited labels")
 
     model, _ = FastModel.from_pretrained(
         model_name=BASE, revision=REVISION, max_seq_length=args.max_length,
-        dtype=torch.bfloat16, load_in_4bit=False, full_finetuning=False,
+        dtype=model_dtype, load_in_4bit=args.load_in_4bit, full_finetuning=False,
     )
     model = FastModel.get_peft_model(
         model, finetune_vision_layers=False, finetune_language_layers=True,
@@ -292,7 +300,7 @@ def main() -> None:
         args=TrainingArguments(
             output_dir=str(args.out_dir), per_device_train_batch_size=1, gradient_accumulation_steps=grad_accum,
             per_device_eval_batch_size=1, prediction_loss_only=True,
-            bf16=True, learning_rate=args.lr, optim="adamw_torch", num_train_epochs=args.epochs,
+            bf16=not use_fp32, fp16=False, learning_rate=args.lr, optim=optim_name, num_train_epochs=args.epochs,
             max_steps=max_steps, save_strategy="steps" if args.data else "no", save_steps=50,
             save_total_limit=3, logging_steps=1, logging_nan_inf_filter=False, warmup_steps=0.05, seed=3407, report_to="none",
         ),

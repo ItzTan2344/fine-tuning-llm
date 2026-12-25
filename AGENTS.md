@@ -12,6 +12,12 @@ Read `README.md` for goals, layout and commands. This file covers the rules that
 - The local GPU has 6 GB VRAM. **Load one model at a time in LM Studio.** Unload before switching, or RAM spills into the pagefile and runs slow down.
 - LM Studio silently ignores `chat_template_kwargs: {enable_thinking: false}`. See `docs/v3/benchmark_report.md` for the switch that works (`reasoning_effort: "none"`).
 
+## Colab
+- Read `docs/colab/README.md` before using the `colab` CLI. Run `colab sessions` first and reuse any runtime listed.
+- If `colab new` fails with HTTP 503, don't keep retrying or debug auth: it's Google's backend. Ask the user to connect the GPU in the Colab web UI, then attach it with `training/colab_attach.py` (exact command in the doc).
+- If `colab exec` says `Connection was lost.` or hangs, the GPU is usually fine: run `training/patch_colab_cli.py` (exact command in the doc). Also rerun it after any CLI upgrade.
+- `colab stop` shuts down the real GPU and loses its files, even for attached runtimes. Ask before stopping one the user started.
+
 ## Data rules
 - **Never put benchmark or held-out material into training data:** the private benchmark's tasks, workspaces, transcripts and checks; the held-out thinking-loop prompt in `docs/v5/training_design.md`; the smoke fixtures in `tests/`.
 - Training targets must be verified: data builders replay fixtures and check that the checker fails before the fix and passes after it. Keep that check when adding data.

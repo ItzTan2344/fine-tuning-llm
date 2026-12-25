@@ -31,6 +31,8 @@ data/
 
 training/
   train_qwen35.py           Main Qwen3.5-4B LoRA trainer (runs on GPU host; --preflight on CPU)
+  colab_attach.py           Attach a web-allocated Colab runtime to the `colab` CLI
+  patch_colab_cli.py        Fix `colab exec` hanging on slow connections (rerun after CLI upgrades)
   regularizers.py           L0/L2 LoRA regularizers
   capture_harness.py        Proxy to capture live harness requests into data/harness_profiles/
 
@@ -84,6 +86,10 @@ python evals/agentic_loop.py --model qwen3.5-4b-agentic-v4 --repeats 2
 # Compare two iterations (supports both new unified reports and legacy results)
 python evals/compare.py evals/results/<before>.json evals/results/<after>.json
 ```
+
+### Colab GPUs
+
+See `docs/colab/README.md` for the workflow, including what to do when `colab new` returns 503.
 
 ## Contributors
 - [@ItzTan2344](https://github.com/ItzTan2344)

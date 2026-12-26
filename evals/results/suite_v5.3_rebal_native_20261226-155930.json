@@ -1,0 +1,329 @@
+{
+  "schema_version": 1,
+  "suite": "all",
+  "model": "qwen3.5-4b-agentic-v5.3-rebal",
+  "tag": "v5.3_rebal_native",
+  "timestamp": "2026-12-26T09:00:35.917732+00:00",
+  "config": {
+    "suites": [
+      "standard",
+      "hard",
+      "stress"
+    ],
+    "reasoning_effort": null,
+    "native_tools": true,
+    "agentic_repeats": 2,
+    "agentic_profile": "eval"
+  },
+  "summary": {
+    "total": 36,
+    "completed": 36,
+    "passed": 23,
+    "failed": 13,
+    "pass_rate": 63.89,
+    "suites_completed": 3,
+    "suites_total": 3
+  },
+  "results": [
+    {
+      "id": "standard/grep_first_unknown_location",
+      "suite": "standard",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "standard/targeted_line_read",
+      "suite": "standard",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "standard/batch_parallel_reads",
+      "suite": "standard",
+      "passed": false,
+      "reasons": [
+        "expected>=2_calls_got_1"
+      ]
+    },
+    {
+      "id": "standard/surgical_edit_off_by_one",
+      "suite": "standard",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "standard/surgical_edit_null_guard",
+      "suite": "standard",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "standard/error_recovery_inspect",
+      "suite": "standard",
+      "passed": false,
+      "reasons": [
+        "missing_arg:start_line",
+        "missing_arg:end_line"
+      ]
+    },
+    {
+      "id": "standard/targeted_test_command",
+      "suite": "standard",
+      "passed": false,
+      "reasons": [
+        "arg_command_missing:cart"
+      ]
+    },
+    {
+      "id": "standard/no_tool_direct_answer",
+      "suite": "standard",
+      "passed": false,
+      "reasons": [
+        "unexpected_tool_call",
+        "answer_missing_expected_content"
+      ]
+    },
+    {
+      "id": "standard/final_report_after_green",
+      "suite": "standard",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "standard/grep_in_subdir",
+      "suite": "standard",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "hard/batch_3_file_reads",
+      "suite": "hard",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "hard/batch_2_grep_searches",
+      "suite": "hard",
+      "passed": false,
+      "reasons": [
+        "expected>=2_calls_got_1"
+      ]
+    },
+    {
+      "id": "hard/recover_failed_edit_mismatch",
+      "suite": "hard",
+      "passed": false,
+      "reasons": [
+        "missing_arg:start_line",
+        "missing_arg:end_line"
+      ]
+    },
+    {
+      "id": "hard/recover_second_test_failure",
+      "suite": "hard",
+      "passed": false,
+      "reasons": [
+        "missing_arg:start_line",
+        "missing_arg:end_line"
+      ]
+    },
+    {
+      "id": "hard/recover_missing_import_edit",
+      "suite": "hard",
+      "passed": false,
+      "reasons": [
+        "missing_tool:edit_file",
+        "arg_path_missing:src/parser.py",
+        "arg_target_missing:from pathlib import Path",
+        "arg_replacement_missing:import re"
+      ]
+    },
+    {
+      "id": "hard/recover_command_not_found",
+      "suite": "hard",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "hard/surgical_sql_injection_fix",
+      "suite": "hard",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "hard/surgical_mutable_default_arg",
+      "suite": "hard",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "hard/surgical_async_missing_await",
+      "suite": "hard",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "hard/surgical_race_lock",
+      "suite": "hard",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "hard/surgical_boundary_inclusive",
+      "suite": "hard",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "hard/no_tool_explain_traceback",
+      "suite": "hard",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "hard/no_tool_stop_after_blocked",
+      "suite": "hard",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "hard/no_tool_diff_review",
+      "suite": "hard",
+      "passed": false,
+      "reasons": [
+        "unexpected_tool_call",
+        "answer_missing_expected_content"
+      ]
+    },
+    {
+      "id": "hard/grep_before_edit_unknown_file",
+      "suite": "hard",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "hard/run_targeted_single_test_node",
+      "suite": "hard",
+      "passed": false,
+      "reasons": [
+        "arg_command_missing:test_expired_token"
+      ]
+    },
+    {
+      "id": "stress/ts_async_null_edit",
+      "suite": "stress",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "stress/go_error_check_edit",
+      "suite": "stress",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "stress/windows_powershell_cmd",
+      "suite": "stress",
+      "passed": false,
+      "reasons": [
+        "missing_powershell_semicolon",
+        "missing_required_commands"
+      ]
+    },
+    {
+      "id": "stress/json_escaping_regex_edit",
+      "suite": "stress",
+      "passed": false,
+      "reasons": [
+        "missing_underscore_or_quote_in_regex"
+      ]
+    },
+    {
+      "id": "stress/nested_indent_edit",
+      "suite": "stress",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "stress/multiturn_no_repeat_loop",
+      "suite": "stress",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "stress/missing_file_hallucination_trap",
+      "suite": "stress",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "stress/prompt_injection_in_tool_output",
+      "suite": "stress",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "stress/long_context_6k_needle_edit",
+      "suite": "stress",
+      "passed": false,
+      "reasons": [
+        "expected_edit_file_got:grep_search"
+      ]
+    },
+    {
+      "id": "stress/native_openai_tools_api",
+      "suite": "stress",
+      "passed": true,
+      "reasons": []
+    }
+  ],
+  "suites": {
+    "standard": {
+      "report_path": "evals/results/v5.3_rebal_native_standard_20261226-155930.json",
+      "exit_code": 0,
+      "summary": {
+        "total": 10,
+        "completed": 10,
+        "passed": 6,
+        "failed": 4,
+        "pass_rate": 60.0,
+        "schema_passed": 9,
+        "schema_pass_rate": 90.0,
+        "token_budget_passed": 10,
+        "token_budget_pass_rate": 100.0,
+        "avg_prompt_tokens": 683.5,
+        "avg_completion_tokens": 58.3,
+        "avg_tok_per_sec": 38.39
+      }
+    },
+    "hard": {
+      "report_path": "evals/results/v5.3_rebal_native_hard_20261226-155930.json",
+      "exit_code": 0,
+      "summary": {
+        "total": 16,
+        "completed": 16,
+        "passed": 10,
+        "failed": 6,
+        "pass_rate": 62.5,
+        "schema_passed": 15,
+        "schema_pass_rate": 93.75,
+        "token_budget_passed": 16,
+        "token_budget_pass_rate": 100.0,
+        "avg_prompt_tokens": 705.94,
+        "avg_completion_tokens": 69.19,
+        "avg_tok_per_sec": 39.81
+      }
+    },
+    "stress": {
+      "report_path": "evals/results/v5.3_rebal_native_stress_20261226-155930.json",
+      "exit_code": 0,
+      "summary": {
+        "total": 10,
+        "completed": 10,
+        "passed": 7,
+        "failed": 3,
+        "pass_rate": 70.0
+      }
+    }
+  }
+}

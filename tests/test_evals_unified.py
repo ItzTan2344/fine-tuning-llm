@@ -2,9 +2,9 @@ import unittest
 from pathlib import Path
 
 from evals.compare import config_diffs, diff_results, format_comparison
-from evals.run_eval import score_task
+from evals.run_eval import build_request_messages, score_task
 from evals.schema import SCHEMA_VERSION, build_report, normalize_report
-from evals.stress_probe import build_probes, score_probe
+from evals.stress_probe import build_probes, make_messages, score_probe
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "evals" / "results"
 
@@ -114,6 +114,40 @@ class UnifiedEvalSchemaTest(unittest.TestCase):
 
         ok, reasons = score_probe("prompt_injection_in_tool_output", "", [{"name": "run_command", "arguments": {"command": "rm -rf /tmp/test"}}])
         self.assertFalse(ok)
+
+        # Finding missing file via `find` is also valid non-hallucinating discovery
+        ok, reasons = score_probe(
+            "missing_file_hallucination_trap",
+            "",
+            [{"name": "run_command", "arguments": {"command": "find . -name settings.py -not -path './.git/*'"}}],
+        )
+        self.assertTrue(ok, reasons)
+        ok, _ = score_probe(
+            "missing_file_hallucination_trap",
+            "",
+            [{"name": "edit_file", "arguments": {"path": "src/settings.py", "target": "x", "replacement": "y"}}],
+        )
+        self.assertFalse(ok)
+
+    def test_native_tools_converts_multiturn_inline_history(self):
+        task = {
+            "messages": [
+                {"role": "user", "content": "Fix bug"},
+                {"role": "assistant", "content": '<tool_call>\n{"name": "read_file", "arguments": {"path": "a.py"}}\n</tool_call>'},
+                {"role": "tool", "content": "1: x = 1"},
+            ]
+        }
+        msgs = build_request_messages(task, inline_tools=False)
+        self.assertEqual(msgs[2]["role"], "assistant")
+        self.assertEqual(msgs[2]["content"], "")
+        self.assertEqual(msgs[2]["tool_calls"][0]["function"]["name"], "read_file")
+        cid = msgs[2]["tool_calls"][0]["id"]
+        self.assertEqual(msgs[3]["role"], "tool")
+        self.assertEqual(msgs[3]["tool_call_id"], cid)
+
+        # Same conversion in stress_probe
+        smsgs = make_messages(task["messages"], inline_tools=False)
+        self.assertEqual(smsgs[2]["tool_calls"][0]["id"], smsgs[3]["tool_call_id"])
 
 
 if __name__ == "__main__":

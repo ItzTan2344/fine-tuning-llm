@@ -76,6 +76,8 @@ def build_suite_command(
             "--tag", f"{tag}_stress",
             "--out", str(out_path),
         ]
+        if native_tools:
+            cmd.append("--native-tools")
         if reasoning_effort:
             cmd += ["--reasoning-effort", reasoning_effort]
         if dry_run:
@@ -116,7 +118,10 @@ def main() -> None:
     ap.add_argument("--suites", default=",".join(DEFAULT_SUITES),
                     help=f"Comma-separated subset of: {','.join(DEFAULT_SUITES)}")
     ap.add_argument("--reasoning-effort", help='e.g. "none" to turn thinking off in LM Studio')
-    ap.add_argument("--native-tools", action="store_true", help="Pass --native-tools to run_eval suites.")
+    ap.add_argument("--native-tools", action="store_true", default=True,
+                    help="Send tools via OpenAI `tools` field for standard/hard/stress (default for Qwen3.5).")
+    ap.add_argument("--inline-tools", action="store_false", dest="native_tools",
+                    help="Use legacy inline-JSON tools in system prompt (for Gemma 3).")
     ap.add_argument("--agentic-repeats", type=int, default=2)
     ap.add_argument("--agentic-profile", default="eval", choices=("eval", "opencode", "pi"))
     ap.add_argument("--out", type=Path, help="Combined summary JSON path.")

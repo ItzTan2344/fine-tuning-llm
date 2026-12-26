@@ -42,17 +42,64 @@ def load_tasks(path: Path) -> list[dict[str, Any]]:
     return tasks
 
 
-def build_request_messages(task: dict[str, Any], inline_tools: bool) -> list[dict[str, Any]]:
-    system_content = COMPACT_SYSTEM_PROMPT
+def format_messages_for_api(
+    turns: list[dict[str, Any]],
+    *,
+    system_prompt: str,
+    tools: list[dict[str, Any]],
+    inline_tools: bool,
+) -> list[dict[str, Any]]:
+    """Format task turns for either inline-JSON (Gemma 3 legacy) or native OpenAI `tools`."""
+    system_content = system_prompt
     if inline_tools:
-        system_content += "\n\nAvailable tools:\n" + json.dumps(CORE_TOOLS, ensure_ascii=False)
+        system_content += "\n\nAvailable tools:\n" + json.dumps(tools, ensure_ascii=False)
     messages: list[dict[str, Any]] = [{"role": "system", "content": system_content}]
-    for m in task["messages"]:
-        if inline_tools and m["role"] == "tool":
-            messages.append({"role": "user", "content": f"<tool_response>\n{m['content']}\n</tool_response>"})
-        else:
-            messages.append(m)
+    pending_call_ids: list[str] = []
+    call_counter = 0
+
+    for m in turns:
+        role = m["role"]
+        content = m.get("content") or ""
+        if inline_tools:
+            if role == "tool":
+                messages.append({"role": "user", "content": f"<tool_response>\n{content}\n</tool_response>"})
+            else:
+                messages.append(m)
+            continue
+
+        if role == "assistant" and not m.get("tool_calls"):
+            parsed = parse_tool_calls(content)
+            if parsed:
+                tool_calls = []
+                for c in parsed:
+                    call_counter += 1
+                    cid = f"call_{call_counter}"
+                    pending_call_ids.append(cid)
+                    tool_calls.append({
+                        "id": cid,
+                        "type": "function",
+                        "function": {
+                            "name": c["name"],
+                            "arguments": json.dumps(c["arguments"], ensure_ascii=False),
+                        },
+                    })
+                messages.append({"role": "assistant", "content": "", "tool_calls": tool_calls})
+                continue
+        if role == "tool" and not m.get("tool_call_id"):
+            cid = pending_call_ids.pop(0) if pending_call_ids else f"call_{call_counter + 1}"
+            messages.append({"role": "tool", "tool_call_id": cid, "content": content})
+            continue
+        messages.append(m)
     return messages
+
+
+def build_request_messages(task: dict[str, Any], inline_tools: bool) -> list[dict[str, Any]]:
+    return format_messages_for_api(
+        task["messages"],
+        system_prompt=COMPACT_SYSTEM_PROMPT,
+        tools=CORE_TOOLS,
+        inline_tools=inline_tools,
+    )
 
 
 REASONING_EFFORT = None

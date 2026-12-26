@@ -57,7 +57,18 @@ def render_call(profile: str, action: Action) -> tuple[str, dict]:
     kind, a = action.kind, action.args
     optional_path = {"path": a["path"]} if a.get("path") else {}
     if kind == "read":
-        return {"eval": "read_file"}.get(profile, "read"), {"path": a["path"]}
+        call: dict = {"path": a["path"]}
+        if profile == "eval":
+            if a.get("start_line") is not None:
+                call["start_line"] = int(a["start_line"])
+            if a.get("end_line") is not None:
+                call["end_line"] = int(a["end_line"])
+            return "read_file", call
+        if a.get("start_line") is not None:
+            call["offset"] = int(a["start_line"])
+            if a.get("end_line") is not None:
+                call["limit"] = max(1, int(a["end_line"]) - int(a["start_line"]) + 1)
+        return "read", call
     if kind == "run":
         return {"eval": "run_command", "opencode": "shell", "pi": "bash"}[profile], {"command": a["command"]}
     if kind == "list":

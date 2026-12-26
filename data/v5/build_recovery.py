@@ -29,7 +29,7 @@ from data.v5.families import FAMILIES, Family, is_test, place, resolve
 from data.v5.profiles import PROFILE_DIR, Action, Profile, load_profile, render_call
 from evals.agentic_loop import execute_call
 
-FAILURES = ("none", "missing_path", "empty_search", "missing_command", "edit_mismatch")
+FAILURES = ("none", "missing_path", "empty_search", "missing_command", "edit_mismatch", "wrong_runner", "stale_edit")
 MISSING_COMMANDS = {"python": ("pytest", "py.test"), "javascript": ("jest", "vitest", "mocha"),
                     "typescript": ("jest", "vitest", "mocha")}
 REASONS = {
@@ -150,6 +150,8 @@ def tool_label(profile: str, kind: str, name: str = "") -> str:
 
 def is_discover_check(family_name: str, layout: str, failure: str, profile_name: str) -> bool:
     """Deterministically omit the explicit check command on ~50% of variants so the model learns repo discovery."""
+    if failure == "wrong_runner":
+        return True
     return stable("prompt_style", family_name, layout, failure, profile_name) % 2 == 1
 
 
@@ -222,7 +224,23 @@ def trajectory(family: Family, layout: str, failure: str, profile: Profile, root
             raise SkipVariant(why)
 
     listed_out = ""
-    if discover_check:
+    if failure == "wrong_runner":
+        if family.language in ("javascript", "typescript", "shell"):
+            wrong_cmd = "python -m pytest -q"
+            why_list = "`python -m pytest -q` found no tests; list the repository files to see the actual language and test layout."
+        elif family.language == "python":
+            wrong_cmd = "node test/index.js"
+            why_list = "`node test/index.js` failed; list the repository files to see the actual language and test layout."
+        else:
+            raise SkipVariant("wrong_runner not applicable for this language")
+        bad_out = do("run", {"command": wrong_cmd}, pick(REASONS["bad_command"], *key), supervise=False)
+        require(not bad_out.startswith("exit code 0"), f"wrong runner {wrong_cmd} unexpectedly passed")
+        listed_out = do("list", {}, why_list)
+        test_hints = [p for p in mapping.values() if (is_test(p) or p in check) and p in listed_out]
+        hint = test_hints[0] if test_hints else next((p for p in mapping.values() if p in listed_out), "")
+        reproduce = (f"The repository contains `{hint}`; run `{check}` instead."
+                     if hint else f"Run the project's actual test command `{check}` instead.")
+    elif discover_check:
         listed_out = do("list", {}, pick(REASONS["discover_repo"], *key))
         test_hints = [p for p in mapping.values() if (is_test(p) or p in check) and p in listed_out]
         hint = test_hints[0] if test_hints else next((p for p in mapping.values() if p in listed_out), "")
@@ -294,6 +312,7 @@ def trajectory(family: Family, layout: str, failure: str, profile: Profile, root
             do("read", {"path": actual}, pick(REASONS["read_evidence"], *key, i, "read").format(
                 tool=evidence_tool, name=name, path=actual))
         edit_reason = fix.reason
+        edit_old = fix.old
         if i == 0 and failure == "edit_mismatch":
             wrong = fix.old.replace(" ", "  ", 1) if " " in fix.old else fix.old + ";"
             out = do("edit", {"path": actual, "old": wrong, "new": fix.new}, pick(REASONS["guess_edit"], *key),
@@ -301,7 +320,25 @@ def trajectory(family: Family, layout: str, failure: str, profile: Profile, root
             require(out.startswith("Error: target found 0 times"), "perturbed edit target still matches")
             # File is already in context from the preceding read; fix the target directly instead of re-reading.
             edit_reason = f"The edit target did not match `{actual}` exactly; use the exact text from the earlier read. {fix.reason}"
-        out = do("edit", {"path": actual, "old": fix.old, "new": fix.new}, edit_reason)
+        elif i == 0 and failure == "stale_edit":
+            require(family.language in ("python", "javascript", "typescript") and "\n" not in fix.old and " " in fix.old,
+                    "stale_edit requires single-line fix with space")
+            broken = fix.old.replace(" ", "  ", 1)
+            require(broken != fix.old and fix.old not in broken, "perturbed stale_edit still contains old")
+            out1 = do("edit", {"path": actual, "old": fix.old, "new": broken}, pick(REASONS["guess_edit"], *key),
+                      supervise=False)
+            require(out1.startswith("Updated"), "initial stale_edit did not apply")
+            chk = do("run", {"command": check}, pick(REASONS["recheck"], *key, "stale"), supervise=False)
+            require(not chk.startswith("exit code 0"), "stale_edit unexpectedly passed")
+            out2 = do("edit", {"path": actual, "old": fix.old, "new": fix.new}, pick(REASONS["guess_edit"], *key),
+                      supervise=False)
+            require(out2.startswith("Error: target found 0 times"), "stale_edit target still matched")
+            # File was modified since the earlier read, so re-reading it is necessary and passes the invariant.
+            do("read", {"path": actual},
+               f"`{actual}` was modified earlier so the edit target is stale; reread `{actual}` before editing.")
+            edit_old = broken
+            edit_reason = f"Use the exact current text from `{actual}` to apply the fix. {fix.reason}"
+        out = do("edit", {"path": actual, "old": edit_old, "new": fix.new}, edit_reason)
         if not out.startswith("Updated"):
             raise RuntimeError(f"{family.name}/{layout}: edit failed: {out}")
         current = do("run", {"command": check}, pick(REASONS["recheck"], *key, i, "check"))
@@ -350,7 +387,9 @@ def rows_for(steps: list[tuple[Action, str]], family: Family, layout: str, failu
 
 def variants(family: Family, max_variants: int) -> list[tuple[str, str]]:
     combos = [(layout, failure) for layout in family.layouts for failure in FAILURES
-              if failure != "missing_command" or family.language in MISSING_COMMANDS]
+              if (failure != "missing_command" or family.language in MISSING_COMMANDS)
+              and (failure != "wrong_runner" or family.language in ("python", "javascript", "typescript", "shell"))
+              and (failure != "stale_edit" or family.language in ("python", "javascript", "typescript"))]
     combos.sort(key=lambda combo: stable(family.name, *combo))
     chosen, layouts, failures = [], set(), set()
     for combo in combos:  # first cover every layout and failure kind, then fill

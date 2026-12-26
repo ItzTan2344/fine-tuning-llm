@@ -157,7 +157,8 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=3407)
     parser.add_argument("--first-response", type=Path, default=Path("data/processed_v5/first_response_pilot.jsonl"))
     parser.add_argument("--thinking-shard", type=Path, help="Folder with train.jsonl/val.jsonl from the thinking work.")
-    parser.add_argument("--non-repair-shard", type=Path, help="Folder with train.jsonl/val.jsonl from build_v5_non_repair.py.")
+    parser.add_argument("--non-repair-shard", type=Path, help="Folder with train.jsonl/val.jsonl from build_non_repair.py.")
+    parser.add_argument("--tool-precision-shard", type=Path, help="Folder with train.jsonl/val.jsonl from build_tool_precision.py.")
     parser.add_argument("--teacher-shard", type=Path, help="Folder with train.jsonl/val.jsonl from teacher runs.")
     parser.add_argument("--out-dir", type=Path, default=Path("data/processed_v5"))
     parser.add_argument("--max-length", type=int, default=8192)
@@ -171,7 +172,7 @@ def main() -> None:
         if split == "train" and args.recovery_cap > 0:
             recovery = downsample_stratified(recovery, args.recovery_cap, seed=args.seed)
         splits[split] += recovery
-        for shard in (args.thinking_shard, args.non_repair_shard, args.teacher_shard):
+        for shard in (args.thinking_shard, args.non_repair_shard, args.tool_precision_shard, args.teacher_shard):
             if shard and (shard / f"{split}.jsonl").exists():
                 splits[split] += load_jsonl(shard / f"{split}.jsonl")
     splits["train"] += load_jsonl(args.first_response)

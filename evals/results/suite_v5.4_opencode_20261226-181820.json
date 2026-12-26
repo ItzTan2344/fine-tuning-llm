@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "suite": "all",
+  "model": "qwen3.5-4b-agentic-v5.4",
+  "tag": "v5.4_opencode",
+  "timestamp": "2026-12-26T11:29:23.837366+00:00",
+  "config": {
+    "suites": [
+      "agentic"
+    ],
+    "reasoning_effort": null,
+    "native_tools": true,
+    "agentic_repeats": 2,
+    "agentic_profile": "opencode"
+  },
+  "summary": {
+    "total": 28,
+    "completed": 28,
+    "passed": 25,
+    "failed": 3,
+    "pass_rate": 89.29,
+    "suites_completed": 1,
+    "suites_total": 1
+  },
+  "results": [
+    {
+      "id": "agentic/offbyone#seed42",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/offbyone#seed43",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/feature_from_test#seed42",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/feature_from_test#seed43",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/rename#seed42",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/rename#seed43",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/js_bug#seed42",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/js_bug#seed43",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/question_only#seed42",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/question_only#seed43",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/multi_file_field#seed42",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/multi_file_field#seed43",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/root_cause_data#seed42",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/root_cause_data#seed43",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/blocked_stop#seed42",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/blocked_stop#seed43",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/layout_src_bug#seed42",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/layout_src_bug#seed43",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/layout_tests_feature#seed42",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/layout_tests_feature#seed43",
+      "suite": "agentic",
+      "passed": false,
+      "reasons": [
+        "check_passes",
+        "ended_with_answer"
+      ]
+    },
+    {
+      "id": "agentic/layout_nested_pkg#seed42",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/layout_nested_pkg#seed43",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/layout_ts_src#seed42",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/layout_ts_src#seed43",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/layout_multi_deep#seed42",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/layout_multi_deep#seed43",
+      "suite": "agentic",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "id": "agentic/layout_js_lib#seed42",
+      "suite": "agentic",
+      "passed": false,
+      "reasons": [
+        "check_passes"
+      ]
+    },
+    {
+      "id": "agentic/layout_js_lib#seed43",
+      "suite": "agentic",
+      "passed": false,
+      "reasons": [
+        "check_passes"
+      ]
+    }
+  ],
+  "suites": {
+    "agentic": {
+      "report_path": "evals/results/v5.4_opencode_agentic_20261226-181820.json",
+      "exit_code": 0,
+      "summary": {
+        "total": 28,
+        "completed": 28,
+        "passed": 25,
+        "failed": 3,
+        "pass_rate": 89.29,
+        "verified_after_last_edit_passed": 28,
+        "verified_after_last_edit_rate": 100.0,
+        "avg_steps": 6.21,
+        "avg_completion_tokens": 427.39,
+        "avg_seconds": 23.68,
+        "missing_reads_total": 0,
+        "repeated_failed_calls_total": 7
+      }
+    }
+  }
+}

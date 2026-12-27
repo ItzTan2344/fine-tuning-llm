@@ -18,6 +18,8 @@ Fine-tune a ~4B model into a token-efficient local coding agent. Current base is
 | v3 | Qwen3.5-4B | Clean tool protocol, weak agent, thinking-mode loop. `docs/v3/benchmark_report.md` |
 | v4 | Qwen3.5-4B | Replayed, verified repair trajectories. `docs/v4/training_design.md`, `docs/v4/run.md` |
 | v5 / v5.3 | Qwen3.5-4B | Recovery, non-repair, and multi-harness profiles. `docs/v5/training_design.md`, `docs/v5.3/README.md` |
+| v5.4 | Qwen3.5-4B | Tool precision and recovery fixes; also scored in real OpenCode against stock. `docs/v5.4/README.md` |
+| v6 (planning) | TBD | Rust app specialist; eval first. `docs/v6/README.md` |
 
 ## Layout
 ```
@@ -42,16 +44,18 @@ evals/
   run_suite.py              Single-command benchmark suite runner (writes combined summary)
   compare.py                Iteration comparison CLI (works on v1 & legacy results)
   agentic_loop.py           End-to-end sandboxed agentic benchmark (14 tasks)
+  opencode_live.py          Same tasks, or the Rust suite, through the real OpenCode CLI
+  rust_tasks.py             Selects, validates and grades the held-out Rust bug-fix tasks
   run_eval.py               Single-turn static tool/answer eval
   stress_probe.py           10-probe stress test (automated pass/fail)
   basic_diagnostic.py       12-prompt sanity check (default & no-thinking)
   probe_thinking_termination.py  Held-out thinking-loop termination probe
   probe_adapter.py          GPU-host raw adapter next-tool-call probe
-  tasks/                    Static eval task definitions (standard.jsonl, hard.jsonl)
+  tasks/                    Static eval task definitions (standard.jsonl, hard.jsonl) and rust_swesmith.json
   results/                  Committed JSON eval results (append-only)
 
 tests/                      Unit tests (CPU checks + GPU regularizer tests)
-docs/                       Design notes, runbooks & reports grouped by version (v3/, v4/, v5/, v5.3/)
+docs/                       Design notes, runbooks & reports grouped by version (v3/, v4/, v5/, v5.3/, v5.4/, v6/)
 templates/                  Chat templates for LM Studio (Gemma 3, Qwen3.5)
 archive/                    Legacy v1-v3 Gemma/ckey scripts, Colab notebook, one-off UI captures
 out/                        Training outputs: adapters, GGUFs (git-ignored)
@@ -83,6 +87,7 @@ python evals/run_suite.py --dry-run
 # Individual evals
 python evals/run_eval.py --model qwen3.5-4b-agentic-v4 --tag v4
 python evals/agentic_loop.py --model qwen3.5-4b-agentic-v4 --repeats 2
+python evals/opencode_live.py --model qwen3.5-4b-agentic-v5.4 --repeats 2
 
 # Compare two iterations (supports both new unified reports and legacy results)
 python evals/compare.py evals/results/<before>.json evals/results/<after>.json

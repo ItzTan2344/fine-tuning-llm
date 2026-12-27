@@ -3,8 +3,8 @@
 Read `README.md` for goals, layout and commands. This file covers the rules that aren't obvious from the code.
 
 ## Current state
-- Latest baseline model: `qwen3.5-4b-agentic-v4`. Active work: v5 / v5.3, documented in `docs/v5/training_design.md` and `docs/v5.3/README.md`.
-- Per-version design and results live in `docs/v3/`, `docs/v4/`, `docs/v5/`, `docs/v5.3/`. Read the latest one before changing data or training code.
+- Latest model: `qwen3.5-4b-agentic-v5.4` (`docs/v5.4/README.md`). Active work: v6, a Rust specialist (`docs/v6/README.md`). Its base model is undecided: stock Qwen3.5-4B did at least as well as v5.4 in real OpenCode.
+- Per-version design and results live in `docs/v3/`, `docs/v4/`, `docs/v5/`, `docs/v5.3/`, `docs/v5.4/`, `docs/v6/`. Read the latest one before changing data or training code.
 - Legacy v1-v3 Gemma/ckey scripts and one-off UI scrapers live in `archive/` — ignore them unless explicitly asked.
 
 ## Environment
@@ -20,7 +20,7 @@ Read `README.md` for goals, layout and commands. This file covers the rules that
 - `colab stop` shuts down the real GPU and loses its files, even for attached runtimes. Ask before stopping one the user started.
 
 ## Data rules
-- **Never put benchmark or held-out material into training data:** the private benchmark's tasks, workspaces, transcripts and checks; the held-out thinking-loop prompt in `docs/v5/training_design.md`; the smoke fixtures in `tests/`.
+- **Never put benchmark or held-out material into training data:** the private benchmark's tasks, workspaces, transcripts and checks; the held-out thinking-loop prompt in `docs/v5/training_design.md`; the smoke fixtures in `tests/`; the Rust eval repos listed in `REPOS` in `evals/rust_tasks.py`.
 - Training targets must be verified: data builders replay fixtures and check that the checker fails before the fix and passes after it. Keep that check when adding data.
 - `data/processed*/` and `out/` are generated and git-ignored. Don't commit datasets, adapters or GGUFs.
 
@@ -29,7 +29,7 @@ Read `README.md` for goals, layout and commands. This file covers the rules that
 - Results go to `evals/results/<tag>_<timestamp>.json`. Don't edit old results; rerun with a new tag.
 - Use `evals/run_suite.py` to run the full iteration benchmark and `evals/compare.py` to compare any two iterations (supports both new and legacy result files).
 - Compare versions with the same quantization, context, sampling, seeds and harness, or say what differs.
-- `evals/agentic_loop.py` runs model-issued commands in a temp sandbox with host privileges. Only run it on tasks you trust.
+- `evals/agentic_loop.py` and `evals/opencode_live.py` run model-issued commands in a temp directory with host privileges. Only run it on tasks you trust.
 
 ## Code conventions
 - Scripts are standalone CLIs with `argparse` and repo-root-relative default paths. Run them from the repo root.

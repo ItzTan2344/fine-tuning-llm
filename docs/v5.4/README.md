@@ -121,3 +121,26 @@ Trained on Colab L4 (`2.0` epochs, 244 steps, `lr=6e-5`, `l2=0`, `l0=0`, BF16, 5
 
 - Trace highlights: `missing_reads=0` and `dup_reads=0` on both `eval` and `opencode`; `verified_after_last_edit=100%` on both; `js_pytest=0` on `opencode`; `basic` avg default reasoning tokens `15.1` (vs `260.3` on `v4`).
 - Result files: `evals/results/suite_v5.4_20261226-180558.json`, `evals/results/suite_v5.4_opencode_20261226-181820.json`.
+
+## 9. Live OpenCode Results (2026-12-27)
+
+Section 8's `opencode` score replays a captured OpenCode 2.4.2 prompt in our own loop. `evals/opencode_live.py` runs the same 14 tasks through the real CLI (2.5.1), 2 seeds each, Q4_K_M in LM Studio, 32,768 context, temperature 0.1, 180 s per task:
+
+| | Stock `Qwen3.5-4B` | `jamesedit/qwen3.5-4b-opencode-agent` | `v5.4` |
+| --- | ---: | ---: | ---: |
+| Passed | **28/28** | 27/28 | 26/28 |
+| Median seconds per task | 19.9 | 14.5 | **8.9** |
+| Median completion tokens | 673 | 694 | **255** |
+| Repeated failed calls | 0 | 2 | 1 |
+
+**Reading it:** the suite is saturated, so 26 vs 28 does not rank the models. `v5.4` is faster and terser than stock; it is not shown to be more accurate.
+
+`v5.4` failures:
+- `feature_from_test` (seed 43 timed out after 131 calls; seed 42 passed after 101): cycled read → edit → test through a few wrong fixes and never opened `test_textutil.py`. Stock and jamesedit needed 6–8 calls. Suspected cause, not proven: recovery data teaches that cycle too rigidly.
+- `layout_multi_deep` (seed 42): the edit failed to match, then the final answer claimed the setting already existed and the tests passed. It never ran them.
+
+jamesedit's failure (`blocked_stop`, seed 43) invented a `DEPLOY_TOKEN` to get past the block.
+
+**Not comparable with section 8:** harness version, prompt, context, stopping rule (time limit, not 16 steps) and grading of long runs all differ. Each model used its default thinking behaviour. The stock file is the lmstudio-community quant, not our own export.
+
+Result files: `evals/results/opencode_live_{stock-4b,jamesedit-4b,qwen3.5-4b-agentic-v5.4}-live_20261227-*.json`.

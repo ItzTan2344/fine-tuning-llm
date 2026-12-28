@@ -1,11 +1,13 @@
 # v6: Rust App Specialist (planning)
 
-Status (2026-12-27): the Rust eval is ready with 20 validated bugs, 2 from each of 10 repos. No v6 data or training yet, and **no model has been scored on the Rust eval yet**.
+Status (2026-12-28): the Rust eval is ready with 20 validated bugs, 2 from each of 10 repos. Both base candidates were scored on the first 5. No v6 data or training yet.
 
 ## Decisions so far
 - **Harness:** OpenCode. Hugging Face's published LFM2.5-24B adapter run in Claude Code showed no measured gain, while several of their Pi and OpenCode adapters did.
-- **Base model is open.** Stock Qwen3.5-4B matched or beat `v5.4` on the live general tasks (`docs/v5.4/README.md` section 9). Score both on the Rust eval; the better one becomes the base.
-- **Order:** Rust eval → pick base → SFT → RL harness adapter only if enough tasks are solved some of the time. An adapter is tied to the weights it was trained on, so it comes last.
+- **Base model: stock Qwen3.5-4B** (see the first scores below). It also matched or beat `v5.4` on the live general tasks (`docs/v5.4/README.md` section 9).
+- **Goal:** learn about local LLM fine-tuning. The question for v6 is whether a fine-tune can improve on stock without breaking what stock already does, not whether the model can build apps alone.
+- **Order:** SFT → RL harness adapter only if enough tasks are solved some of the time. An adapter is tied to the weights it was trained on, so it comes last.
+- **Start small:** one version with a few clear data fixes, then the same 5 tasks. Use all 20 when a result matters.
 - **General suites become regression checks**, run with unchanged tasks, OpenCode version, context and settings.
 
 ## Rust eval
@@ -26,7 +28,19 @@ Limits:
 - Tests that fail on Windows with clean code are excluded.
 - The SWE-smith-rs page has no licence tag (the main SWE-smith set is MIT). Check before releasing anything trained on it.
 
+## First scores (2026-12-28)
+First 5 tasks, 1 try each, OpenCode 2.5.1, 32k context, 10 minutes per task, temperature 0.1. Result files: `evals/results/opencode_live_{stock-4b-rust5,v5.4-rust5}_*.json`. Too small a sample to size the gap.
+
+| | Stock `Qwen3.5-4B` | `v5.4` |
+|---|---|---|
+| Passed | 2/5 | 0/5 |
+| Failures | 3 timeouts: edits near the bug, adds code instead of fixing it, rereads files | 4 `compaction.failed`, 1 wrong-function edit after 53 repeated calls that then claimed tests passed |
+
+**Why `v5.4` fails compaction:** a rerun of the first task with the requests captured showed it often answers OpenCode's summary request with a tool call and one reasoning sentence, even after "Do not call tools". The reasoning matches templates such as those in `data/v5/build_recovery.py`. That the templates also cause the looping is likely but untested.
+
 ## Data fixes to carry into v6
+- Don't reuse the v5 data unchanged: vary or drop the templated reasoning (coordinate with the contributor who owns thinking behavior).
+- Add summary (compaction) examples: with tools listed, reply in text and fill the requested template. Write them from non-eval material.
 - Read the failing test before editing.
 - Change approach after repeated failed attempts.
 - Never claim a check passed without running it.
